@@ -110,3 +110,6 @@ Reinspected supplied ZIP: 1667 entries after excluding three duplicate US Raw fi
 
 ## Cycle 31 — Media Tools initial UI
 Rename USB Tools to Media Tools; allow user to indicate USB or SD, require explicit media/filesystem confirmation before copying, reset confirmation when package/media/destination changes. Existing safe copy/verify backend unchanged. No automatic media identification or enforcement yet; media selection is informational, DVD burning unsupported. Persisting authoritative media metadata without changing package identity and filesystem preflight are next. Build unverified.
+
+## Cycle 32 — persistent media metadata
+Optional media type on queue job (not Package identity), validated known values, persisted in atomic sidecar outside payload under ownership lock. Library exposes optional media type; browser passes catalog value and Media Tools recommends USB/SD. Old jobs and library entries remain readable; unknown media requires manual confirmation. Metadata is catalog/UI supplied, advisory only; DVD unsupported and physical media validation pending. Native build unverified.

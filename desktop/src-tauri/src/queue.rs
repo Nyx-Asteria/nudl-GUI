@@ -14,13 +14,13 @@ pub struct Package {
 #[serde(rename_all = "snake_case")]
 pub enum Status { Queued, Running, Completed, Failed, Paused }
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Job { #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
+pub struct Job { #[serde(default)] pub media_type: Option<String>, #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
 #[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
 pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool, std::sync::Mutex<bool>, std::sync::atomic::AtomicBool);
 impl Queue {
-    fn add(&self, package: Package, root: PathBuf) -> Result<Job, String> {
+    fn add(&self, package: Package, root: PathBuf, media_type:Option<String>) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
             return Err("Incomplete firmware selection".into());
         }
@@ -33,7 +33,7 @@ impl Queue {
         }
         let before=q.clone();
         q.next_id = q.next_id.checked_add(1).ok_or("Queue ID exhausted")?;
-        let job = Job { root:Some(root), id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
+        let job = Job { media_type, root:Some(root), id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
         q.jobs.push(job.clone());
         if let Err(e)=self.save(&q){*q=before;return Err(e);}
         Ok(job)
@@ -52,7 +52,7 @@ impl Queue {
     }
 }
 #[tauri::command]
-pub fn enqueue(package: Package, app:tauri::AppHandle, queue: tauri::State<'_, Queue>) -> Result<Job, String> { queue.add(package,crate::storage::root(&app)) }
+pub fn enqueue(package: Package, media_type:Option<String>, app:tauri::AppHandle, queue: tauri::State<'_, Queue>) -> Result<Job, String> { queue.add(package,crate::storage::root(&app),media_type.filter(|s|matches!(s.as_str(),"USB"|"SD"|"DVD"|"USB/DVD"))) }
 #[tauri::command]
 pub fn queue_list(queue: tauri::State<'_, Queue>) -> Result<Vec<Job>, String> { queue.list() }
 #[tauri::command]
@@ -65,11 +65,11 @@ mod tests {
     #[test]
     fn duplicate_and_removal() {
         let q=Queue::default();
-        let j=q.add(package(),PathBuf::from("test")).unwrap();
-        assert!(q.add(package(),PathBuf::from("test")).is_err());
+        let j=q.add(package(),PathBuf::from("test"),None).unwrap();
+        assert!(q.add(package(),PathBuf::from("test"),None).is_err());
         q.remove(j.id).unwrap();
         assert!(q.list().unwrap().is_empty());
-        assert!(q.add(package(),PathBuf::from("test")).unwrap().id > j.id);
+        assert!(q.add(package(),PathBuf::from("test"),None).unwrap().id > j.id);
     }
 }
 
@@ -127,6 +127,8 @@ async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> 
     let version = package.versions.first().ok_or("Missing version")?;
     let path = crate::storage::package_path(&root, &package.brand, &package.name, version)?;
     let _ownership = crate::ownership::reserve(&root, &path, &package)?;
+    let media=queue.list()?.into_iter().find(|j|j.id==id).and_then(|j|j.media_type);
+    if let Some(media)=media {crate::library::save_media(&path,&media)?;}
     crate::library::clear_verified(&path)?;
     let request = DownloadRequest { brand, region:package.region, model_id:package.model_id,
         name:package.name, versions:package.versions, concurrency:4, retries:3, keep_raw:false };

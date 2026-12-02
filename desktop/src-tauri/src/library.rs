@@ -3,7 +3,7 @@ use std::{fs, path::{Path,PathBuf}};
 use serde::Serialize;
 use crate::queue::Package;
 #[derive(Serialize)]
-pub struct Entry { pub package:Package, pub path:PathBuf, pub verified:bool }
+pub struct Entry { pub media_type:Option<String>, pub package:Package, pub path:PathBuf, pub verified:bool }
 fn marker(path:&Path)->Result<PathBuf,String>{
     let name=path.file_name().and_then(|n|n.to_str()).ok_or("Invalid package name")?;
     Ok(path.with_file_name(format!(".{name}.nudl-verified")))
@@ -37,7 +37,8 @@ pub(crate) fn scan(root:&Path)->Result<Vec<Entry>,String>{
         let Some(version)=package.versions.first() else{continue};
         if crate::storage::package_path(root,&package.brand,&package.name,version).ok().as_ref()!=Some(&path){continue;}
         let verified=fs::symlink_metadata(marker(&path)?).map(|m|m.is_file()).unwrap_or(false);
-        out.push(Entry{package,path,verified});
+        let media_type=read_media(&path);
+        out.push(Entry{package,path,verified,media_type});
     }}}
     out.sort_by(|a,b|a.path.cmp(&b.path));Ok(out)
 }
@@ -60,4 +61,26 @@ pub async fn library_verify(app:tauri::AppHandle, package:Package, progress:taur
     clear_verified(&path)?;
     nudl::service::verify_firmware(&path,4,|event|{let _=progress.send(event);}).await.map_err(|e|format!("{e:#}"))?;
     mark_verified(&path)
+}
+
+fn media_path(path:&Path)->Result<PathBuf,String>{
+    let name=path.file_name().and_then(|n|n.to_str()).ok_or("Invalid package name")?;
+    Ok(path.with_file_name(format!(".{name}.nudl-media")))
+}
+fn valid_media(s:&str)->bool{matches!(s,"USB"|"SD"|"DVD"|"USB/DVD")}
+fn read_media(path:&Path)->Option<String>{
+    let p=media_path(path).ok()?;
+    let m=fs::symlink_metadata(&p).ok()?;
+    if !m.is_file()||m.len()>32{return None;}
+    fs::read_to_string(p).ok().filter(|s|valid_media(s))
+}
+pub fn save_media(path:&Path,media:&str)->Result<(),String>{
+    use std::io::Write;
+    if !valid_media(media){return Err("Unknown media type".into());}
+    let p=media_path(path)?;
+    if let Ok(m)=fs::symlink_metadata(&p){if !m.is_file(){return Err("Unsafe media metadata".into());}}
+    let mut f=tempfile::NamedTempFile::new_in(p.parent().ok_or("Missing parent")?).map_err(|e|e.to_string())?;
+    f.write_all(media.as_bytes()).and_then(|_|f.as_file().sync_all()).map_err(|e|e.to_string())?;
+    f.persist(p).map_err(|e|e.to_string())?;
+    Ok(())
 }
