@@ -20,3 +20,20 @@ jobs:
       - run: rustup update stable
       - run: cargo +stable check --manifest-path desktop/src-tauri/Cargo.toml --all-targets
       - run: cargo +stable test --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Build standalone executable
+        if: runner.os == 'Windows'
+        run: cargo +stable build --release --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Stage Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+          Copy-Item desktop/src-tauri/target/release/nudl-desktop.exe dist/NUDL-GUI.exe
+          Get-FileHash dist/NUDL-GUI.exe -Algorithm SHA256 | Format-List
+      - name: Upload Windows executable
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NUDL-GUI-Windows-x64
+          path: dist/NUDL-GUI.exe
+          if-no-files-found: error

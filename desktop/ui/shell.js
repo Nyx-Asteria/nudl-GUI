@@ -6,7 +6,7 @@ import { mountBrowser, invalidateBrowser } from './browser.js';
 const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
 const nav = document.querySelector('nav');
 const content = document.querySelector('#content');
-const themes = ['kia','hyundai_light','hyundai_dark'];
+const themes = ['kia','hyundai_light','hyundai_dark','genesis'];
 let theme = localStorage.getItem('appearance');
 if (!themes.includes(theme)) theme = 'kia';
 document.documentElement.dataset.theme = theme;
@@ -28,7 +28,7 @@ function show(page) {
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');
-   for(const [i,name] of ['Kia','Hyundai Light','Hyundai Dark'].entries()) select.add(new Option(name,themes[i]));
+   for(const [i,name] of ['Kia','Hyundai Light','Hyundai Dark','Genesis'].entries()) select.add(new Option(name,themes[i]));
    select.value=theme; select.onchange=()=>{theme=select.value; document.documentElement.dataset.theme=theme; localStorage.setItem('appearance',theme)};
    label.append(select); content.append(label);
    const section=document.createElement('section');section.className='firmware-item';content.append(section);
@@ -39,7 +39,7 @@ function show(page) {
    const reset=document.createElement('button');reset.textContent='Restore default';
    const invoke=window.__TAURI__?.core?.invoke;
    if(invoke)invoke('storage_current').then(v=>{path.value=v}).catch(e=>{status.textContent=String(e)});
-   const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Interrupted jobs may require the original storage location.'}catch(e){status.textContent=String(e)}};
+   const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Queued downloads retain their original storage location.'}catch(e){status.textContent=String(e)}};
    save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
    const browse=document.createElement('button');browse.textContent='Browse…';browse.onclick=async()=>{try{const selected=await invoke('choose_folder');if(selected!==null)path.value=selected}catch(e){status.textContent=String(e)}};
    section.append(heading,path,browse,save,reset,status);return;

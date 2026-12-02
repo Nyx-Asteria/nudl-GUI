@@ -95,3 +95,6 @@ Added controlled downloader entrypoint accepting atomic stop flag. Stop prevents
 
 ## Cycle 26 — GUI cooperative pause
 Added persisted Paused status, controlled service invocation, pause flag and queue-stop coupling, pending UI and explicit Resume. Pause only presented during download; verification already underway finishes normally. Genuine errors remain failed except Interrupted with pause flag. Active workers drain before Paused; may take time. Resume re-resolves live catalog and uses pinned root. Native build and real pause/resume testing outstanding.
+
+## Cycle 27 — Genesis appearance and portable Windows artifact
+Added independent Genesis-inspired black/copper palette, persisted fourth theme selection, corrected stale storage warning. Native Windows CI now builds release executable and uploads NUDL-GUI.exe artifact after checks/tests; WebView2 runtime still required. No installer, signing or verified artifact yet. Prioritize portable Windows executable for initial physical testing. Genesis palette approximate pending visual polish.
