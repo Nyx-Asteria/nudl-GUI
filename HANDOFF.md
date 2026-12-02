@@ -1,0 +1,22 @@
+# NUDL GUI 1.0.0 — living handoff
+
+## Current checkpoint
+2026-12-02: upstream 1.3.0 baseline; GUI branch 1.0.0 created. README, Cargo.toml, main.rs and source inventory reviewed. No GUI code or build validation yet. Update this file in every development commit.
+
+## Architecture
+Keep master upstream-compatible and retain original CLI behavior and version. Use Tauri 2 with a TypeScript frontend and separate GUI version. Extract shared Rust library APIs incrementally; do not parse terminal progress. Existing Downloader and Verifier expose progress receivers already. Preserve their algorithms and capability-scoped directory access. Extract client preparation and selector resolution from main.rs; preserve autodetected region, exact selector conjunction and ambiguity errors. Install rustls provider once per process. Keep cancellation semantics and verify worker cleanup before allowing resume.
+
+## Feature parity
+List: brand, automatic/manual region, model/name/version filters, structured catalog and raw JSON export. Download: exact selection, output directory, concurrency (default 4), retries, keep-raw option, download and postprocessing progress, interrupted resume and checksums. Verify: offline .ver verification and concurrency. CLI completion remains CLI-only. Do not weaken TLS defaults; any upstream TLS override requires explicit advanced warning. Only publicly offered firmware; no promise of historical retrieval.
+
+## Desktop UI
+Audit Comfort KiaUI and AppTheme source/license before porting. Persistent sidebar: Browse, Downloads, Library, Verify, USB Tools, Settings. Kia (default), Hyundai Light, Hyundai Dark, independent of selected vehicle brand. Centralize tokens and reusable components; no OEM artwork redistribution. Native directory dialogs and keyboard accessibility. No mock data represented as live results.
+
+## Additional functionality
+Persist queue with atomic state writes; single writer per output path; distinguish download, postprocess, verify and interrupted states. Store firmware library by brand/region/model/version without changing internal file layout. USB copy must target drive root, check capacity, confirm destination, avoid destructive formatting in initial release, verify copied files. Never mark completed until upstream verification succeeds.
+
+## Release gates
+Windows, macOS (Intel/ARM), Linux: native CI build/test matrix; CLI parity tests, selector ambiguity, cancellation/resume, corrupt files, offline verification, state persistence, theme screenshots, USB copy tests. Linux WebKitGTK 4.1 dependencies, Windows WebView2/MSVC, macOS Xcode tooling. Signing/notarization separate from unsigned test artifacts. GPL-3.0-only and upstream attribution retained. Do not submit AI-generated changes upstream without checking contributor policy.
+
+## Next action
+Inspect client/download/verify/cancel implementation and CLI flags in full; audit Comfort actual source. Establish shared library boundary with CLI regression CI before wiring Tauri commands. No tests have run at this checkpoint.
