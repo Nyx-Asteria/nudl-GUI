@@ -119,3 +119,6 @@ Latest ten Actions runs inspected, all queued. Add per-workflow/per-ref concurre
 
 ## Cycle 34 — conservative CI policy
 Both development workflows now manual dispatch only. Native workflow defaults to one Windows runner, optional full matrix; runs engine regression tests before desktop checks and executable build. No dispatch initiated this cycle. Latest previous runs canceled by user. Avoid repeated matrix runs; batch fixes and validate at deliberate milestones.
+
+## Cycle 35 — Windows icon
+Moved approved ICO into Tauri's default icons/icon.ico path using existing Git blob. Windows build requires manual dispatch. No automatic CI triggered.
