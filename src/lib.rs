@@ -10,6 +10,7 @@ mod crypto;
 pub mod download;
 pub mod model;
 pub mod progress;
+pub mod service;
 pub mod verify;
 pub mod version;
 
