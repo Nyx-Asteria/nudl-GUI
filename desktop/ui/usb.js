@@ -1,20 +1,31 @@
 export async function mountUsb(content){
- const make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
- const panel=make('section','');panel.className='firmware-item';content.append(panel);
- const select=document.createElement('select'),choose=make('button','Choose empty media folder'),path=make('p','No destination selected'),start=make('button','Copy and verify'),status=make('p',''),bar=document.createElement('progress');
- start.disabled=true;bar.hidden=true;status.setAttribute('role','status');let dest=null;
- const media=document.createElement('select');for(const kind of ['USB','SD'])media.add(new Option(kind,kind));
- const confirm=document.createElement('input');confirm.type='checkbox';const confirmation=make('label','');confirmation.className='checkbox-row';confirmation.append(confirm,document.createTextNode('I checked the required media type and filesystem for this vehicle.'));
- const ready=()=>{start.disabled=!dest||!select.options.length||!confirm.checked};confirm.onchange=ready;media.onchange=()=>{confirm.checked=false;ready()};select.onchange=()=>{confirm.checked=false;ready()};
- panel.append(make('p','Select verified firmware and an empty USB or SD card folder. Windows system folders are allowed; existing files will never be overwritten. Optical disc burning is not supported.'));const selectors=make('div','');selectors.className='actions media-selectors';selectors.append(select,media);panel.append(selectors,choose,path,confirmation,start,bar,status);
- try{
- const invoke=window.__TAURI__.core.invoke,entries=(await invoke('library_list')).filter(e=>e.verified);
- for(const [i,e] of entries.entries())select.add(new Option(e.package.name+' · '+e.package.versions.join(' · ')+' · '+(e.media_type||'Media unknown'),String(i)));
- const recommend=()=>{const kind=entries[Number(select.value)]?.media_type;if(kind==='SD'||kind==='USB')media.value=kind;confirm.checked=false;ready();};select.onchange=recommend;recommend();
- choose.onclick=async()=>{try{const p=await invoke('choose_folder');if(p!==null){dest=p;path.textContent=p;confirm.checked=false;ready()}}catch(e){status.textContent=String(e)}};
- start.onclick=async()=>{if(!dest||!entries.length||!confirm.checked)return;start.disabled=choose.disabled=select.disabled=media.disabled=confirm.disabled=true;bar.hidden=false;bar.removeAttribute('value');status.textContent='Verifying source…';
- try{const channel=new window.__TAURI__.core.Channel();channel.onmessage=p=>{bar.max=p.total||1;bar.value=p.done;status.textContent=p.done===p.total?'Verifying destination…':'Copying firmware · '+Math.floor(100*p.done/(p.total||1))+'%'};
- await invoke('usb_export',{package:entries[Number(select.value)].package,destination:dest,progress:channel});status.textContent='Copy and verification passed';
- }catch(e){status.textContent=String(e)}finally{choose.disabled=select.disabled=media.disabled=confirm.disabled=false;confirm.checked=false;ready();bar.hidden=true}};
- }catch(e){status.textContent=String(e)}
+ const make=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e};
+ const panel=make('section');panel.className='firmware-item';content.append(panel);
+ const select=make('select'),drive=make('select'),media=make('select'),fs=make('select'),refresh=make('button','Refresh drives'),start=make('button','Prepare USB drive'),status=make('p'),warning=make('p'),details=make('p'),bar=make('progress');
+ const label=(text,control)=>{const l=make('label',text);l.append(control);return l};
+ const driveLabel=label('Select USB drive',drive);
+ for(const kind of ['USB','SD'])media.add(new Option(kind==='USB'?'USB drive':'SD card',kind));
+ fs.add(new Option('Select filesystem',''));for(const kind of ['exFAT','FAT32'])fs.add(new Option(kind,kind));
+ const row=make('div');row.className='actions';row.append(refresh);
+ warning.setAttribute('role','note');status.setAttribute('role','status');bar.hidden=true;start.disabled=true;
+ panel.append(label('Verified firmware',select),label('Media type',media),driveLabel,row,details,label('Filesystem',fs),make('p','Quick format is required. Firmware is verified before formatting and after copying.'),warning,start,bar,status);
+ const dialog=make('dialog'),message=make('p'),cancel=make('button','Cancel'),erase=make('button','Format and prepare');dialog.append(make('h2','Confirm drive formatting'),message,cancel,erase);panel.append(dialog);
+ let entries=[],drives=[],busy=false,expected=null,revision=0,pending=null;
+ const invoke=window.__TAURI__.core.invoke;
+ const selected=()=>drive.value===''?undefined:drives[Number(drive.value)];
+ const kind=()=>media.value==='SD'?'SD card':'USB drive';
+ const update=()=>{
+  const d=selected();driveLabel.firstChild.textContent='Select '+kind();start.textContent='Prepare '+kind();
+  details.textContent=d?d.letter+': · '+(d.label||'Unlabeled')+' · '+(d.capacity/1e9).toFixed(1)+' GB · '+(d.filesystem||'Unknown filesystem'):'No removable drive selected';
+  warning.textContent=d?'WARNING: All existing data on '+d.letter+': will be erased.':'Select a removable drive to continue.';
+  start.disabled=busy||!d||!entries.length||!fs.value;
+  fs.disabled=busy||!!expected;refresh.disabled=busy;select.disabled=media.disabled=drive.disabled=busy;
+ };
+ const loadDrives=async()=>{busy=true;update();try{drives=await invoke('media_drives');drive.replaceChildren(new Option('Select a removable drive',''));for(const [i,d] of drives.entries())drive.add(new Option(d.letter+': — '+(d.label||'Removable drive')+' ('+(d.capacity/1e9).toFixed(1)+' GB)',String(i)));drive.value='';status.textContent=drives.length?'':'No eligible removable drives detected.';}catch(e){drives=[];drive.replaceChildren();status.textContent=String(e)}finally{busy=false;update()}};
+ const recommend=async()=>{const rev=++revision;expected=null;fs.value='';update();const entry=entries[Number(select.value)];if(!entry)return;if(['USB','SD'].includes(entry.media_type))media.value=entry.media_type;try{const result=await invoke('media_filesystem',{package:entry.package});if(rev!==revision)return;expected=result;fs.value=result||'';status.textContent=result?'':'Unknown platform: select the documented filesystem manually.';}catch(e){status.textContent=String(e)}update()};
+ drive.onchange=media.onchange=fs.onchange=update;select.onchange=recommend;refresh.onclick=loadDrives;
+ cancel.onclick=()=>{pending=null;dialog.close()};
+ start.onclick=()=>{const d=selected();if(!d||!fs.value||busy)return;pending={drive:d,package:entries[Number(select.value)].package,filesystem:fs.value,confirmation:'ERASE '+d.letter+':'};message.textContent='Permanently erase all data on '+d.letter+': — '+(d.label||'Unlabeled')+' ('+(d.capacity/1e9).toFixed(1)+' GB), format as '+fs.value+', and copy verified firmware?';dialog.showModal()};
+ erase.onclick=async()=>{if(!pending||busy)return;const request=pending;pending=null;dialog.close();busy=true;update();bar.hidden=false;bar.removeAttribute('value');status.textContent='Checking media…';try{const channel=new window.__TAURI__.core.Channel();channel.onmessage=p=>{const phases={verifying_source:'Verifying source firmware…',formatting:'Formatting drive…',copying:'Copying firmware…',verifying_destination:'Verifying destination firmware…',complete:'Preparation complete'};status.textContent=phases[p.phase]||p.phase;if(p.total){bar.max=p.total;bar.value=p.done}else bar.removeAttribute('value')};await invoke('media_prepare',{...request,progress:channel});status.textContent='Preparation complete. Use Windows Safely Remove Hardware before unplugging.';}catch(e){status.textContent=String(e)}finally{busy=false;bar.hidden=true;drives=[];drive.replaceChildren();update()}};
+ try{entries=(await invoke('library_list')).filter(e=>e.verified&&e.media_type!=='DVD');for(const [i,e] of entries.entries())select.add(new Option(e.package.name+' · '+e.package.versions.join(' · '),String(i)));await loadDrives();await recommend()}catch(e){status.textContent=String(e);update()}
 }

@@ -60,7 +60,7 @@ fn main() {
             if let Some(window)=app.get_webview_window("main") { fit_window(&window)?; window.center()?; }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, usb::usb_export, media::media_drives, media::media_filesystem, usb::media_prepare])
+        .invoke_handler(tauri::generate_handler![window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
