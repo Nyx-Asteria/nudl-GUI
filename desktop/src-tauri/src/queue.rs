@@ -14,13 +14,13 @@ pub struct Package {
 #[serde(rename_all = "snake_case")]
 pub enum Status { Queued, Running, Completed, Failed }
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Job { pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
+pub struct Job { #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
 #[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
 pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>);
 impl Queue {
-    fn add(&self, package: Package) -> Result<Job, String> {
+    fn add(&self, package: Package, root: PathBuf) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
             return Err("Incomplete firmware selection".into());
         }
@@ -33,7 +33,7 @@ impl Queue {
         }
         let before=q.clone();
         q.next_id = q.next_id.checked_add(1).ok_or("Queue ID exhausted")?;
-        let job = Job { id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
+        let job = Job { root:Some(root), id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
         q.jobs.push(job.clone());
         if let Err(e)=self.save(&q){*q=before;return Err(e);}
         Ok(job)
@@ -52,7 +52,7 @@ impl Queue {
     }
 }
 #[tauri::command]
-pub fn enqueue(package: Package, queue: tauri::State<'_, Queue>) -> Result<Job, String> { queue.add(package) }
+pub fn enqueue(package: Package, app:tauri::AppHandle, queue: tauri::State<'_, Queue>) -> Result<Job, String> { queue.add(package,crate::storage::root(&app)) }
 #[tauri::command]
 pub fn queue_list(queue: tauri::State<'_, Queue>) -> Result<Vec<Job>, String> { queue.list() }
 #[tauri::command]
@@ -65,26 +65,27 @@ mod tests {
     #[test]
     fn duplicate_and_removal() {
         let q=Queue::default();
-        let j=q.add(package()).unwrap();
-        assert!(q.add(package()).is_err());
+        let j=q.add(package(),PathBuf::from("test")).unwrap();
+        assert!(q.add(package(),PathBuf::from("test")).is_err());
         q.remove(j.id).unwrap();
         assert!(q.list().unwrap().is_empty());
-        assert!(q.add(package()).unwrap().id > j.id);
+        assert!(q.add(package(),PathBuf::from("test")).unwrap().id > j.id);
     }
 }
 
 impl Queue {
-    fn claim(&self, id: u64) -> Result<Package, String> {
+    fn claim(&self, id: u64) -> Result<(Package,PathBuf), String> {
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
         if q.jobs.iter().any(|j| j.status == Status::Running) { return Err("Another package is active".into()); }
         let before=q.clone();
         let job = q.jobs.iter_mut().find(|j| j.id == id && matches!(j.status, Status::Queued | Status::Failed)).ok_or("Job is not queued")?;
+        let root=job.root.clone().ok_or("Legacy job has no storage binding; remove and requeue using its original storage location")?;
         job.status = Status::Running;
         job.progress = TransferProgress::default();
         job.error = None;
         let package=job.package.clone();
         if let Err(e)=self.save(&q){*q=before;return Err(e);}
-        Ok(package)
+        Ok((package,root))
     }
     fn progress(&self, id: u64, event: nudl::service::Progress) {
         if let Ok(mut q) = self.0.lock() {
@@ -107,20 +108,18 @@ impl Queue {
 pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Manager;
     let queue = app.state::<Queue>();
-    let package = queue.claim(id)?;
-    let result = run_package(&app, &queue, id, package).await;
+    let (package,root) = queue.claim(id)?;
+    let result = run_package(&queue, id, package, root).await;
     queue.finish(id, result.clone())?;
     result
 }
 
-async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Package) -> Result<(), String> {
+async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> Result<(), String> {
     use nudl::{cli::Brand, service::{DownloadRequest, download_firmware, verify_firmware}};
-    use tauri::Manager;
     let brand = match package.brand.as_str() {
         "Kia" => Brand::Kia, "Hyundai" => Brand::Hyundai, "Genesis" => Brand::Genesis,
         _ => return Err("Unknown brand".into()),
     };
-    let root = app.path().document_dir().map_err(|e| e.to_string())?.join("NUDL-GUI");
     // Until multi-version naming is validated, use the first reported version.
     let version = package.versions.first().ok_or("Missing version")?;
     let path = crate::storage::package_path(&root, &package.brand, &package.name, version)?;

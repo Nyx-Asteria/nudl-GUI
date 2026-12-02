@@ -80,3 +80,6 @@ Added Tauri dialog plugin, Rust-side native folder picker, Settings Browse butto
 
 ## Cycle 21 — initial USB export
 Added managed source verification, destination folder picker, empty-folder requirement, capacity check, recursive file copy with create_new, progress and destination verification. No formatting/deletion. Destination may be any selected empty folder, not yet verified removable; no filesystem compatibility detection, payload allowlist audit, cancellation or race-proof destination traversal. Partial copies remain on failure. Native compilation/runtime unverified. Next audit export payload and platform drive detection, CI.
+
+## Cycle 22 — queue root binding and native CI
+Fixed missed storage integration in worker. New jobs persist original root, claim returns package and root, Downloads displays binding. Legacy unbound jobs fail closed and require requeue at original location. Added native Tauri check/test matrix Windows, Linux, Intel and ARM macOS; no locked flag until desktop lockfile exists. Library still shows active root only. Native CI results pending. Next automatic advancement, cancellation and theme.

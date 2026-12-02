@@ -26,6 +26,7 @@ export function mountDownloads(content) {
            item.append(make('p',bytes(c.done)+(c.total?' / '+bytes(c.total):'')+speed));
          }
        }else samples.delete(job.id);
+       if(job.root)item.append(make('p','Storage: '+job.root));
        if(job.error)item.append(make('p',job.error));
        if(job.status==='queued'||job.status==='failed'){
          const start=make('button',job.status==='failed'?'Retry / resume':'Start download');start.disabled=active;
