@@ -50,3 +50,6 @@ User supersedes prior hierarchy: Documents/NUDL-GUI/<Brand>/<Vehicle display nam
 
 ## Cycle 11 — queue staging
 Confirmed get_cars/get_firmware_info signatures match original CLI; recent engine CI runs still queued. Added in-memory typed queue, duplicate rejection, monotonic IDs, list/remove IPC and browser enqueue + Downloads list. No transfer worker or persistence yet; UI explicitly labels staging only. Plan one active package at a time with existing NUDL internal concurrency. User deferred naming normalization/multi-version folder policy to polish; basic collision safety remains mandatory. Build unverified.
+
+## Cycle 12 — transfer worker
+Added queue_start IPC, single active job claim, default storage reservation, original NUDL download then offline verification, latest progress event and error state. Existing package directories refused (including interrupted downloads) until persistent ownership/resume is implemented. First version string is provisional folder key. Canonical parent containment check is initial only, not a complete race-proof filesystem boundary. UI start/progress wiring pending. Replaced uncertain cap-std create helper with std::fs::create_dir_all. No native build or live transfer verified.

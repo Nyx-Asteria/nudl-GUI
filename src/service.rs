@@ -49,7 +49,7 @@ pub async fn download_firmware(
     let car = matches.next().ok_or_else(|| anyhow::anyhow!("Selected firmware is no longer available; refresh the catalog"))?;
     ensure!(matches.next().is_none(), "Ambiguous firmware selection; refresh the catalog");
     let firmware = client.get_firmware_info(&region, &car).await?;
-    Dir::create_ambient_dir_all(output, ambient_authority())?;
+    std::fs::create_dir_all(output)?;
     let directory = Dir::open_ambient_dir(output, ambient_authority())?;
     let (worker, mut rx) = Downloader::new(directory, client, car, firmware,
         request.concurrency, request.retries, request.keep_raw);

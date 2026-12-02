@@ -14,7 +14,7 @@ fn main() {
         .expect("initialize TLS provider");
     tauri::Builder::default()
         .manage(queue::Queue::default())
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove])
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
