@@ -98,3 +98,6 @@ Added persisted Paused status, controlled service invocation, pause flag and que
 
 ## Cycle 27 — Genesis appearance and portable Windows artifact
 Added independent Genesis-inspired black/copper palette, persisted fourth theme selection, corrected stale storage warning. Native Windows CI now builds release executable and uploads NUDL-GUI.exe artifact after checks/tests; WebView2 runtime still required. No installer, signing or verified artifact yet. Prioritize portable Windows executable for initial physical testing. Genesis palette approximate pending visual polish.
+
+## Cycle 28 — catalog metadata
+Based on user-provided international raw catalog, retain English/localized names, mcode, platform/media, technical model names and release date. Desktop-only flattened CatalogVehicle preserves original normalized CLI JSON via serde skip. Expand bounded explicit year ranges, add tests. No token exposure. UI grouping and sanitized fixtures next; no compilation verified. Platform labels remain provisional; catalog ID not yet used for selection.

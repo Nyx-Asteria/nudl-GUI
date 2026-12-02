@@ -7,7 +7,7 @@ use crate::{cli::Brand, client::CarInfo, prepare_client};
 pub struct BrandCatalog {
     pub brand: String,
     pub region: Option<String>,
-    pub vehicles: Vec<CarInfo>,
+    pub vehicles: Vec<CatalogVehicle>,
     pub error: Option<String>,
 }
 
@@ -18,7 +18,7 @@ async fn load_brand(brand: Brand, region: &str) -> BrandCatalog {
         Ok::<_, anyhow::Error>((resolved, vehicles))
     }.await;
     let (region, vehicles, error) = match result {
-        Ok((r, v)) => (Some(r), v, None),
+        Ok((r, v)) => (Some(r), v.into_iter().map(CatalogVehicle::from).collect(), None),
         Err(e) => (None, Vec::new(), Some(format!("{e:#}"))),
     };
     BrandCatalog { brand: brand.as_pretty_str().to_owned(), region, vehicles, error }
@@ -46,13 +46,24 @@ pub fn matches_query(car: &CarInfo, query: &str) -> bool {
 }
 
 /// Extract explicit four-digit model years from marketing labels only.
-/// Unknown or abbreviated ranges are not guessed.
+/// Expand bounded explicit ranges; unknown years remain unknown.
 pub fn explicit_years(name: &str) -> Vec<u16> {
     let mut years: Vec<u16> = name.split(|c: char| !c.is_ascii_digit())
         .filter(|s| s.len() == 4)
         .filter_map(|s| s.parse::<u16>().ok())
         .filter(|y| (1990..=2100).contains(y))
         .collect();
+    // Expand explicit bounded ranges, including abbreviated end years.
+    let normalized=name.replace(['–','—','~'],"-");
+    for (left,right) in normalized.split_once('-').into_iter() {
+        let start:String=left.trim_end().chars().rev().take_while(|c|c.is_ascii_digit()).collect::<Vec<_>>().into_iter().rev().collect();
+        let end:String=right.trim_start().chars().take_while(|c|c.is_ascii_digit()).collect();
+        if start.len()!=4 || !matches!(end.len(),2|4){continue;}
+        if let (Ok(a),Ok(mut b))=(start.parse::<u16>(),end.parse::<u16>()){
+            if end.len()==2{b=(a/100)*100+b;}
+            if (1990..=2100).contains(&a)&&b>=a&&b<=2100&&b-a<=20{years.extend(a..=b);}
+        }
+    }
     years.sort_unstable();
     years.dedup();
     years
@@ -64,8 +75,34 @@ mod tests {
     #[test]
     fn year_labels_are_conservative() {
         assert_eq!(explicit_years("2022 K5"), vec![2022]);
+        assert_eq!(explicit_years("2022-24 K5"), vec![2022,2023,2024]);
+        assert_eq!(explicit_years("2025–2026 K5"), vec![2025,2026]);
         assert_eq!(explicit_years("K5 2021 / 2022"), vec![2021, 2022]);
         assert!(explicit_years("K5 DL322").is_empty());
         assert!(explicit_years("K5 22MY").is_empty());
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct CatalogVehicle {
+    #[serde(flatten)]
+    pub car: CarInfo,
+    pub catalog_id: String,
+    pub vehicle_english: String,
+    pub name_english: String,
+    pub platform_code: String,
+    pub media_type: String,
+    pub model_names: Vec<String>,
+    pub release_date: Option<String>,
+    pub years: Vec<u16>,
+}
+impl From<CarInfo> for CatalogVehicle {
+    fn from(car:CarInfo)->Self {
+        let mut years=explicit_years(&car.name);
+        if years.is_empty(){years=explicit_years(&car.name_english);}
+        Self {catalog_id:car.mcode.clone(),vehicle_english:car.vehicle_english.clone(),
+            name_english:car.name_english.clone(),platform_code:car.platform_code.clone(),
+            media_type:car.media_type.clone(),model_names:car.model_names.clone(),
+            release_date:car.release_date.clone(),years,car}
     }
 }
