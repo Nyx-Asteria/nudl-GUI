@@ -30,7 +30,7 @@ export function mountBrowser(content) {
    item.append(make('strong',selected.name),make('p',selected.id));
    for(const version of selected.versions)item.append(make('p',version));
    item.append(make('small','Versions listed together belong to this catalog package.'));
-   const download=make('button','Add to downloads');download.disabled=true;download.title='Download queue integration pending';item.append(download);results.append(item);
+   const download=make('button','Add to downloads');download.onclick=async()=>{download.disabled=true;try{await window.__TAURI__.core.invoke('enqueue',{package:{brand:selected.brand,region:selected.region,model_id:selected.id,name:selected.name,versions:selected.versions}});download.textContent='Added to queue'}catch(e){status.textContent=String(e);download.disabled=false}};item.append(download);results.append(item);
  }
  async function load(){
    const ticket=++generation;cars=[];clear();search.value='';search.disabled=true;year.disabled=true;choices.hidden=true;status.textContent='Loading catalog…';

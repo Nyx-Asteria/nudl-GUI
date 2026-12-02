@@ -47,3 +47,6 @@ User selected Documents/NUDL-GUI default. Added native default_storage IPC using
 
 ## Cycle 10 — simplified storage
 User supersedes prior hierarchy: Documents/NUDL-GUI/<Brand>/<Vehicle display name>/<Firmware package>/, e.g. Kia/2022 K5/DL322.USA.0000.V015.012.260507. Removed region and model ID from package_path arguments. Preserve these in future library metadata; detect collisions before writing, never silently merge packages. Display-name normalization and multi-version package key policy remain pending live catalog inspection. No migration needed for this unconnected helper. Build unverified.
+
+## Cycle 11 — queue staging
+Confirmed get_cars/get_firmware_info signatures match original CLI; recent engine CI runs still queued. Added in-memory typed queue, duplicate rejection, monotonic IDs, list/remove IPC and browser enqueue + Downloads list. No transfer worker or persistence yet; UI explicitly labels staging only. Plan one active package at a time with existing NUDL internal concurrency. User deferred naming normalization/multi-version folder policy to polish; basic collision safety remains mandatory. Build unverified.

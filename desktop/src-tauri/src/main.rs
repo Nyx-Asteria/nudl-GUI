@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod storage;
+mod queue;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
@@ -12,7 +13,8 @@ fn main() {
     rustls::crypto::ring::default_provider().install_default()
         .expect("initialize TLS provider");
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage])
+        .manage(queue::Queue::default())
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
