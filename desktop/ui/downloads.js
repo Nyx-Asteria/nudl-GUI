@@ -5,6 +5,8 @@ export function mountDownloads(content) {
  if(!invoke){status.textContent='Native application required';return}
  const run=make('button','Start queued downloads');content.insertBefore(run,list);
  run.onclick=async()=>{run.disabled=true;try{await invoke('queue_run')}catch(e){status.textContent=String(e)}finally{refresh()}};
+ const stop=make('button','Stop after current package');stop.disabled=true;content.insertBefore(stop,list);
+ stop.onclick=async()=>{stop.disabled=true;try{await invoke('queue_stop_after_current');refresh()}catch(e){status.textContent=String(e)}};
  const samples=new Map();let busy=false;let timer;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
  const eta=n=>Number.isFinite(n)?Math.ceil(n/60)+' min':'—';
@@ -14,6 +16,7 @@ export function mountDownloads(content) {
    try{
      const jobs=await invoke('queue_list');if(!content.contains(list))return;
      const active=await invoke('queue_active')||jobs.some(j=>j.status==='running');
+     const stopping=await invoke('queue_stop_pending');stop.disabled=!active||stopping;stop.textContent=stopping?'Stopping after current package…':'Stop after current package';
      run.disabled=active||!jobs.some(j=>j.status==='queued'&&j.root);
      list.replaceChildren();if(!jobs.length)list.append(make('p','No queued firmware'));
      for(const job of jobs){

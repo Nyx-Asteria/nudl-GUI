@@ -18,7 +18,7 @@ pub struct Job { #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub p
 #[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
-pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool);
+pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool, std::sync::Mutex<bool>);
 impl Queue {
     fn add(&self, package: Package, root: PathBuf) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
@@ -188,7 +188,7 @@ impl Queue {
                 job.error=Some("Interrupted by application exit. Retry to resume.".into());
             }
         }
-        let queue=Self(Mutex::new(inner),Some(path),Some(lock),std::sync::atomic::AtomicBool::new(false));
+        let queue=Self(Mutex::new(inner),Some(path),Some(lock),std::sync::atomic::AtomicBool::new(false),std::sync::Mutex::new(false));
         {let state=queue.0.lock().map_err(|_|"Queue unavailable")?;queue.save(&state)?;}
         Ok(queue)
     }
@@ -203,14 +203,16 @@ impl Queue {
     }
 }
 
-struct Runner<'a>(&'a std::sync::atomic::AtomicBool);
+struct Runner<'a>(&'a Queue);
 impl Drop for Runner<'_>{
-    fn drop(&mut self){self.0.store(false,std::sync::atomic::Ordering::Release);}
+    fn drop(&mut self){if let Ok(mut stop)=self.0.4.lock(){*stop=false;self.0.3.store(false,std::sync::atomic::Ordering::Release);}}
 }
 impl Queue {
     fn runner(&self)->Result<Runner<'_>,String>{
+        let mut stop=self.4.lock().map_err(|_|"Queue control unavailable")?;
         self.3.compare_exchange(false,true,std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).map_err(|_|"Queue already running")?;
-        Ok(Runner(&self.3))
+        *stop=false;
+        Ok(Runner(self))
     }
 }
 #[tauri::command]
@@ -225,7 +227,12 @@ pub async fn queue_run(app:tauri::AppHandle)->Result<(),String>{
     // Snapshot the eligible IDs: new arrivals wait for the next explicit run.
     let ids:Vec<_>=queue.list()?.into_iter().filter(|j|j.status==Status::Queued&&j.root.is_some()).map(|j|j.id).collect();
     for id in ids {
-        let (package,root)=match queue.claim(id){
+        let claim={
+            let stop=queue.4.lock().map_err(|_|"Queue control unavailable")?;
+            if *stop {break;}
+            queue.claim(id)
+        };
+        let (package,root)=match claim{
             Ok(v)=>v,
             Err(e)=>{
                 if !queue.list()?.iter().any(|j|j.id==id){continue;}
@@ -248,4 +255,15 @@ mod runner_tests{
         drop(guard);
         assert!(q.runner().is_ok());
     }
+}
+
+#[tauri::command]
+pub fn queue_stop_after_current(queue:tauri::State<'_,Queue>)->Result<(),String>{
+    let mut stop=queue.4.lock().map_err(|_|"Queue control unavailable")?;
+    if queue.3.load(std::sync::atomic::Ordering::Acquire){*stop=true;}
+    Ok(())
+}
+#[tauri::command]
+pub fn queue_stop_pending(queue:tauri::State<'_,Queue>)->Result<bool,String>{
+    Ok(*queue.4.lock().map_err(|_|"Queue control unavailable")?)
 }

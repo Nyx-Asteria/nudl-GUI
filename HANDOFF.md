@@ -86,3 +86,6 @@ Fixed missed storage integration in worker. New jobs persist original root, clai
 
 ## Cycle 23 — sequential queue runner
 Added explicit Start queued downloads action, exclusive runner guard shared with single-job starts, snapshot of eligible queued IDs, sequential download/verify, skip removed entries, continue after transfer failures but stop on persistence errors. Failed jobs require manual retry; new arrivals wait for next run. Runner exclusivity unit test added, not executed. No pause/stop yet; native CI pending verification.
+
+## Cycle 24 — graceful queue stop
+Added stop-after-current control synchronized with next-job claim and runner acquisition/release. Current package completes download and verification, remaining jobs stay queued. Active transfer pause deliberately deferred: upstream Downloader uses JoinSet and spawn_blocking, dropping futures can leave blocking writers alive. Need cooperative scheduling stop and drain, including failure paths, before exposing immediate pause. Native compile/tests pending.
