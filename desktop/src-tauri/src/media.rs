@@ -65,3 +65,49 @@ mod tests{
         assert_eq!(filesystem(&[]),None);
     }
 }
+
+pub fn validate_capacity(drive:&Drive,fs:&str,files:&[(std::path::PathBuf,u64)])->Result<(),String>{
+    if !matches!(fs,"FAT32"|"exFAT"){return Err("Unsupported filesystem".into());}
+    if fs=="FAT32" && files.iter().any(|(_,size)|*size>u32::MAX as u64){return Err("Firmware contains a file too large for FAT32".into());}
+    let total=files.iter().try_fold(0u64,|sum,(_,size)|sum.checked_add(*size)).ok_or("Firmware size overflow")?;
+    // Conservative allowance for allocation and filesystem overhead.
+    let required=total.checked_add((total/100).max(64*1024*1024)).ok_or("Firmware size overflow")?;
+    if drive.capacity<required{return Err("Insufficient media capacity including filesystem overhead".into());}
+    Ok(())
+}
+
+#[cfg(windows)]
+pub fn format_confirmed(drive:&Drive,fs:&str)->Result<(),String>{
+    use std::os::windows::process::CommandExt;
+    if !matches!(fs,"FAT32"|"exFAT"){return Err("Unsupported filesystem".into());}
+    if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase() || drive.disk_id.is_empty() || drive.volume_id.is_empty(){return Err("Invalid drive identity".into());}
+    if !discover()?.iter().any(|d|d==drive){return Err("Selected drive changed; refresh and confirm again".into());}
+    // Values are passed as environment variables, never interpolated into code.
+    // Format the resolved volume object, not a drive-letter string.
+    let script=r#"$ErrorActionPreference='Stop'
+$v=Get-Volume -DriveLetter $env:NUDL_LETTER
+$p=Get-Partition -DriveLetter $env:NUDL_LETTER
+$d=Get-Disk -Number $p.DiskNumber
+if ($v.UniqueId -cne $env:NUDL_VOLUME -or $d.UniqueId -cne $env:NUDL_DISK -or [string]$v.Size -ne $env:NUDL_SIZE -or $v.DriveType -ne 'Removable' -or $d.BusType -notin @('USB','SD','MMC') -or $d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline -or $p.IsBoot -or $p.IsSystem -or $v.DriveLetter -eq $env:SystemDrive.Substring(0,1)) {throw 'Drive identity or safety check failed'}
+$v | Format-Volume -FileSystem $env:NUDL_FS -NewFileSystemLabel 'NUDL' -Confirm:$false -ErrorAction Stop | Out-Null
+"#;
+    let output=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command",script]).env("NUDL_LETTER",&drive.letter).env("NUDL_VOLUME",&drive.volume_id).env("NUDL_DISK",&drive.disk_id).env("NUDL_SIZE",drive.capacity.to_string()).env("NUDL_FS",fs).creation_flags(0x08000000).output().map_err(|e|e.to_string())?;
+    if !output.status.success(){return Err(format!("Formatting failed (administrator permissions or Windows filesystem limits may apply): {}",String::from_utf8_lossy(&output.stderr)));}
+    Ok(())
+}
+#[cfg(not(windows))]
+pub fn format_confirmed(_: &Drive,_:&str)->Result<(),String>{Err("Windows only".into())}
+
+#[cfg(test)]
+mod capacity_tests{
+    use super::*;
+    #[test]fn rejects_oversize_fat32_file_and_small_media(){
+        let mut d=Drive{letter:"G".into(),label:String::new(),filesystem:String::new(),capacity:64_000_000_000,volume_id:"v".into(),disk_id:"d".into()};
+        let files=vec![("firmware.bin".into(),u32::MAX as u64+1)];
+        assert!(validate_capacity(&d,"FAT32",&files).is_err());
+        assert!(validate_capacity(&d,"exFAT",&files).is_ok());
+        d.capacity=100;
+        assert!(validate_capacity(&d,"exFAT",&files).is_err());
+        assert!(validate_capacity(&d,"NTFS",&files).is_err());
+    }
+}
