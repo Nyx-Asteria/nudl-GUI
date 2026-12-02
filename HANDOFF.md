@@ -77,3 +77,6 @@ Persist custom absolute root in app-data storage.json via tempfile replacement. 
 
 ## Cycle 20 — native folder selection and external verification
 Added Tauri dialog plugin, Rust-side native folder picker, Settings Browse button, external offline verification with channel progress. External verification rejects paths overlapping active managed storage; managed verification retains ownership lock. External folders are not imported or marked verified; concurrent modification by other programs is not prevented. Native plugin compilation/platform dialog behavior unverified. Next USB export and queue root binding.
+
+## Cycle 21 — initial USB export
+Added managed source verification, destination folder picker, empty-folder requirement, capacity check, recursive file copy with create_new, progress and destination verification. No formatting/deletion. Destination may be any selected empty folder, not yet verified removable; no filesystem compatibility detection, payload allowlist audit, cancellation or race-proof destination traversal. Partial copies remain on failure. Native compilation/runtime unverified. Next audit export payload and platform drive detection, CI.
