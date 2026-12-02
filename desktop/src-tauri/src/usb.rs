@@ -74,3 +74,61 @@ mod destination_tests {
         assert_eq!(fs::read(dir.path().join("existing.bin")).unwrap(),b"keep");
     }
 }
+
+#[derive(Clone,Serialize)]
+pub struct PreparationProgress { pub phase:&'static str,pub done:u64,pub total:u64 }
+
+static PREPARING:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+struct PreparationGuard;
+impl Drop for PreparationGuard{
+    fn drop(&mut self){PREPARING.store(false,std::sync::atomic::Ordering::Release);}
+}
+
+#[tauri::command]
+pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::media::Drive,filesystem:String,confirmation:String,progress:tauri::ipc::Channel<PreparationProgress>)->Result<(),String>{
+    use std::sync::atomic::Ordering;
+    if confirmation!=format!("ERASE {}:",drive.letter){return Err("Explicit drive confirmation required".into());}
+    PREPARING.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).map_err(|_|"Another media preparation is active")?;
+    let _guard=PreparationGuard;
+    if let Some(expected)=crate::media::filesystem(&package.versions){
+        if filesystem!=expected{return Err(format!("This firmware requires {expected}"));}
+    }
+    let root=crate::storage::root(&app);
+    let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package&&e.verified).ok_or("Verified firmware required")?;
+    let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
+    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.verified){return Err("Firmware verification expired".into());}
+    if matches!(entry.media_type.as_deref(),Some("DVD")){return Err("Optical media unsupported".into());}
+    if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase(){return Err("Invalid drive letter".into());}
+    let dest=PathBuf::from(format!("{}:\\",drive.letter));
+    let canonical=dest.canonicalize().map_err(|e|e.to_string())?;
+    let root=root.canonicalize().map_err(|e|e.to_string())?;
+    if canonical.starts_with(&root)||root.starts_with(&canonical){return Err("Destination overlaps managed storage".into());}
+    // Also protect application data and executable locations.
+    use tauri::Manager;
+    for path in [app.path().app_data_dir().map_err(|e|e.to_string())?,std::env::current_exe().map_err(|e|e.to_string())?]{
+        if path.canonicalize().map_err(|e|e.to_string())?.starts_with(&canonical){return Err("Destination contains application files".into());}
+    }
+    let mut files=Vec::new();inventory(&entry.path,&entry.path,&mut files)?;
+    crate::media::validate_capacity(&drive,&filesystem,&files)?;
+    let selected=drive.clone();
+    if !tauri::async_runtime::spawn_blocking(move||crate::media::discover().map(|ds|ds.contains(&selected))).await.map_err(|e|e.to_string())??{return Err("Drive changed; refresh and confirm again".into());}
+    let report=|phase,done,total|{let _=progress.send(PreparationProgress{phase,done,total});};
+    report("verifying_source",0,0);
+    nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
+    report("formatting",0,0);
+    let target=dest.clone();
+    let source=entry.path;
+    let channel=progress.clone();
+    tauri::async_runtime::spawn_blocking(move||{
+        crate::media::format_confirmed(&drive,&filesystem)?;
+        // A format may change volume identity; require the same physical disk
+        // and drive letter, and the requested filesystem before writing.
+        let current=crate::media::discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.filesystem.eq_ignore_ascii_case(&filesystem)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
+        if current.capacity.abs_diff(drive.capacity)>64*1024*1024{return Err("Formatted volume capacity changed unexpectedly".into());}
+        copy_empty(&source,&target,|p|{let _=channel.send(PreparationProgress{phase:"copying",done:p.done,total:p.total});}).map_err(|e|format!("Copy failed; formatted media may contain partial files: {e}"))
+    }).await.map_err(|e|e.to_string())??;
+    report("verifying_destination",0,0);
+    nudl::service::verify_firmware(&dest,4,|_|{}).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
+    report("complete",1,1);
+    Ok(())
+}

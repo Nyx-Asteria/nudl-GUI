@@ -12,7 +12,7 @@ pub struct Drive {
 }
 
 #[cfg(windows)]
-fn discover()->Result<Vec<Drive>,String>{
+pub(crate) fn discover()->Result<Vec<Drive>,String>{
     use std::os::windows::process::CommandExt;
     // Fail closed: only removable volumes on USB/SD/MMC disks, with stable identities.
     let script=r#"$ErrorActionPreference='Stop'
@@ -30,7 +30,7 @@ ConvertTo-Json -InputObject $items -Compress"#;
     serde_json::from_slice(&output.stdout).map_err(|e|format!("Invalid drive inventory: {e}"))
 }
 #[cfg(not(windows))]
-fn discover()->Result<Vec<Drive>,String>{Err("Media preparation is supported on Windows only in 1.0.0".into())}
+pub(crate) fn discover()->Result<Vec<Drive>,String>{Err("Media preparation is supported on Windows only in 1.0.0".into())}
 
 #[tauri::command]
 pub async fn media_drives()->Result<Vec<Drive>,String>{
