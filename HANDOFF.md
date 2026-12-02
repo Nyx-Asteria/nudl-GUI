@@ -131,3 +131,6 @@ User reports download, pause and verification pass. Feedback: explicit region (n
 
 ## Cycle 38 — permanent attribution
 Replaced development footer with Credits · chenxiaolong for NUDL · Nyx Asteria for GUI. Plain text until safe external-link handling is implemented; full upstream attribution and GPL notices remain documentation requirements. Approved preferred window size 1200×750 logical pixels, adaptive fixed sizing pending. No CI dispatch.
+
+## Cycle 39 — clickable credits and help
+Footer has four allowlisted external resources via Rust opener plugin and open_resource command; no arbitrary URL accepted. Added preliminary docs/README.md and docs/TUTORIAL.md on 1.0.0 so links have real destinations. Final screenshots, comprehensive documentation, cross-platform opener validation and dependency build pending. No CI dispatch.

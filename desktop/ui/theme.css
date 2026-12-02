@@ -73,3 +73,8 @@ label input,label select { width:100%; color:var(--text) }
 main > .firmware-item, main > div + div { margin-top:12px }
 
 footer { font-size:13px; }
+
+footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
+.footer-help { margin-left:auto }
+.footer-link { background:none; border:0; padding:0; color:var(--accent); font:inherit; text-decoration:underline; text-underline-offset:3px }
+#footer-status:empty { display:none }
