@@ -65,3 +65,6 @@ Added persistent exact-package ownership sidecar and advisory per-destination lo
 
 ## Cycle 16 — persistent queue
 Queue JSON stored in OS app-data directory, exclusive instance lock, same-directory tempfile replacement, save on enqueue/remove/claim/finish (not per byte). Restore interrupted running jobs as failed/retryable; corrupt state fails closed rather than overwriting. Manual retry; no auto advancement yet. Completion save failure reported but in-memory completion may differ from disk until next save. Native build and crash/restart tests outstanding. Next test persistence and implement library.
+
+## Cycle 17 — managed firmware library
+Confirmed branch HEAD before work; expected SHA update guards concurrent edits. Added fixed-depth managed library scan independent of queue, exact owner identity/path validation, prior-verification sidecar outside payload, invalidation before retry, and Library page. Previously verified is historical, not proof files remain unchanged; unmanaged folders excluded, standalone verify/import and USB export pending. Native build and runtime unverified. Next configurable storage and standalone verify.

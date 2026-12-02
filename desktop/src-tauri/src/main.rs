@@ -4,6 +4,7 @@
 mod storage;
 mod queue;
 mod ownership;
+mod library;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
@@ -20,7 +21,7 @@ fn main() {
             app.manage(queue);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start])
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }

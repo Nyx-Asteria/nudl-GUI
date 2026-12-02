@@ -1,3 +1,4 @@
+import { mountLibrary } from './library.js';
 import { mountDownloads } from './downloads.js';
 import { mountBrowser, invalidateBrowser } from './browser.js';
 const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
@@ -16,6 +17,8 @@ function show(page) {
    mountBrowser(content); return;
  } else if (page === 'Downloads') {
    mountDownloads(content); return;
+ } else if (page === 'Library') {
+   mountLibrary(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');
