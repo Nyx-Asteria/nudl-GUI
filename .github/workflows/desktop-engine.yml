@@ -1,0 +1,28 @@
+name: Desktop engine validation
+on:
+  push:
+    branches: ['1.0.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup update stable
+      - name: Compile
+        run: cargo +stable check --locked --all-targets
+      - name: Test
+        run: cargo +stable test --locked --all-targets
+      - name: CLI smoke test
+        run: |
+          cargo +stable run --locked --bin nudl -- --help
+          cargo +stable run --locked --bin nudl -- list --help
+          cargo +stable run --locked --bin nudl -- download --help
+          cargo +stable run --locked --bin nudl -- verify --help

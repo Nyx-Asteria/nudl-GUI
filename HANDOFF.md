@@ -29,3 +29,6 @@ Approved UI: Country/Region (auto default), model year (All years), searchable v
 
 ## Cycle 4 — typed operations
 Added service.rs with exact package re-resolution (brand/region/id/name/full version vector), validated concurrency, download and offline verification wrappers, serializable byte total/delta events, final buffered event drain and concurrency unit test. TLS validation remains on. Caller initializes rustls. Cancellation/resume and destination exclusivity intentionally not exposed until worker quiescence is implemented. User approved deferring catalog year/variant polish until real NUDL output from their computer. Build/test still pending; next establish CI and desktop shell, audit Comfort theme source.
+
+## Cycle 5 — engine CI
+Added dedicated branch push/manual workflow for Linux, Windows, macOS ARM and Intel, locked cargo check/test and CLI help smoke checks. Existing upstream workflows retained. CI results not yet verified. No release publication. Next inspect CI results and repair failures before desktop integration.
