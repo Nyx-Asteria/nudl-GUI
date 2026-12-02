@@ -53,3 +53,6 @@ Confirmed get_cars/get_firmware_info signatures match original CLI; recent engin
 
 ## Cycle 12 — transfer worker
 Added queue_start IPC, single active job claim, default storage reservation, original NUDL download then offline verification, latest progress event and error state. Existing package directories refused (including interrupted downloads) until persistent ownership/resume is implemented. First version string is provisional folder key. Canonical parent containment check is initial only, not a complete race-proof filesystem boundary. UI start/progress wiring pending. Replaced uncertain cap-std create helper with std::fs::create_dir_all. No native build or live transfer verified.
+
+## Cycle 13 — download UI
+Added cumulative phase progress to queue state and Downloads page start/remove controls, one-second polling, phase progress, sampled download rate and ETA, error display. Polling stops when page unmounts. Manual start only; no automatic queue advancement, pause/resume, persistent state or verified native build yet. Progress event ordering needs audit against actual upstream worker (totals may precede another phase). Next prioritize CI results and persistent ownership before resume.

@@ -43,3 +43,5 @@ label input,label select { width:100%; color:var(--text) }
 .vehicle-options button:hover { background:var(--selected) }
 .firmware-item { padding:16px; border:1px solid var(--line); background:var(--panel); overflow-wrap:anywhere }
 .firmware-item button { display:block; margin-top:16px }
+
+.firmware-item progress { width:100%; accent-color:var(--accent); height:12px }

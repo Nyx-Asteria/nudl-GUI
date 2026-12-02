@@ -1,3 +1,4 @@
+import { mountDownloads } from './downloads.js';
 import { mountBrowser, invalidateBrowser } from './browser.js';
 const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
 const nav = document.querySelector('nav');
@@ -14,9 +15,7 @@ function show(page) {
  if (page === 'Browse') {
    mountBrowser(content); return;
  } else if (page === 'Downloads') {
-   const list=document.createElement('div');content.append(list);
-   const refresh=async()=>{try{const invoke=window.__TAURI__.core.invoke;const jobs=await invoke('queue_list');list.replaceChildren();if(!jobs.length)list.textContent='No queued firmware';for(const job of jobs){const item=document.createElement('div');item.className='firmware-item';const title=document.createElement('strong');title.textContent=job.package.name;const detail=document.createElement('p');detail.textContent=job.package.versions.join(' · ')+' — '+job.status;const remove=document.createElement('button');remove.textContent='Remove';remove.disabled=job.status==='running';remove.onclick=async()=>{try{await invoke('queue_remove',{id:job.id});await refresh()}catch(e){detail.textContent=String(e)}};item.append(title,detail,remove);list.append(item)}}catch(e){list.textContent=String(e)}};
-   const note=document.createElement('p');note.textContent='Queue staging only — transfer worker integration pending.';content.append(note);refresh();return;
+   mountDownloads(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');

@@ -14,7 +14,7 @@ pub struct Package {
 #[serde(rename_all = "snake_case")]
 pub enum Status { Queued, Running, Completed, Failed }
 #[derive(Clone, Debug, Serialize)]
-pub struct Job { pub id: u64, pub package: Package, pub status: Status, pub progress: Option<nudl::service::Progress>, pub error: Option<String> }
+pub struct Job { pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
 #[derive(Default)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
@@ -32,7 +32,7 @@ impl Queue {
             return Err("Firmware already queued".into());
         }
         q.next_id = q.next_id.checked_add(1).ok_or("Queue ID exhausted")?;
-        let job = Job { id: q.next_id, package, status: Status::Queued, progress: None, error: None };
+        let job = Job { id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
         q.jobs.push(job.clone());
         Ok(job)
     }
@@ -79,7 +79,7 @@ impl Queue {
     }
     fn progress(&self, id: u64, event: nudl::service::Progress) {
         if let Ok(mut q) = self.0.lock() {
-            if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) { job.progress = Some(event); }
+            if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) { job.progress.apply(event); }
         }
     }
     fn finish(&self, id: u64, result: Result<(), String>) {
@@ -126,4 +126,31 @@ async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Pa
     download_firmware(&request, &path, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
     verify_firmware(&path, 4, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
     Ok(())
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct TransferProgress {
+    pub phase: &'static str,
+    pub total: u64,
+    pub done: u64,
+}
+impl TransferProgress {
+    fn apply(&mut self, event: nudl::service::Progress) {
+        use nudl::service::Progress::*;
+        match event {
+            DownloadTotal(n) => self.reset("download", n),
+            PostprocessTotal(n) => self.reset("postprocess", n),
+            VerifyTotal(n) => self.reset("verify", n),
+            DownloadDelta(n) => self.delta("download", n),
+            PostprocessDelta(n) => self.delta("postprocess", n),
+            VerifyDelta(n) => self.delta("verify", n),
+        }
+    }
+    fn reset(&mut self, phase: &'static str, total: u64) {
+        self.phase=phase; self.total=total; self.done=0;
+    }
+    fn delta(&mut self, phase: &'static str, n: u64) {
+        if self.phase != phase { self.reset(phase, 0); }
+        self.done=self.done.saturating_add(n);
+    }
 }
