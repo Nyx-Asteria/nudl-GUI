@@ -1,8 +1,11 @@
 name: Native desktop validation
 on:
-  push:
-    branches: ['1.0.0']
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Validate all supported platforms
+        type: boolean
+        default: false
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -13,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-15, macos-15-intel]
+        os: ${{ fromJSON(inputs.full_matrix && '["windows-latest","ubuntu-latest","macos-15","macos-15-intel"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +24,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
       - run: rustup update stable
+      - name: Engine regression tests
+        run: cargo +stable test --locked --all-targets
       - run: cargo +stable check --manifest-path desktop/src-tauri/Cargo.toml --all-targets
       - run: cargo +stable test --manifest-path desktop/src-tauri/Cargo.toml
       - name: Build standalone executable

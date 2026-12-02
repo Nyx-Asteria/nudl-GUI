@@ -116,3 +116,6 @@ Optional media type on queue job (not Package identity), validated known values,
 
 ## Cycle 33 — CI backlog control
 Latest ten Actions runs inspected, all queued. Add per-workflow/per-ref concurrency cancellation for superseded runs in both desktop workflows. Windows first in native matrix (not a scheduling guarantee). Existing historical queued runs may require manual cancellation; no build result or executable verified. Prioritize first Windows executable and compile fixes before further feature expansion.
+
+## Cycle 34 — conservative CI policy
+Both development workflows now manual dispatch only. Native workflow defaults to one Windows runner, optional full matrix; runs engine regression tests before desktop checks and executable build. No dispatch initiated this cycle. Latest previous runs canceled by user. Avoid repeated matrix runs; batch fixes and validate at deliberate milestones.
