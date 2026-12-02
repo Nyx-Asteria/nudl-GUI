@@ -128,3 +128,6 @@ User screenshots confirm Windows app launches, US catalog returns 232 entries, 2
 
 ## Cycle 37 — first Windows polish batch
 User reports download, pause and verification pass. Feedback: explicit region (no automatic), searchable dropdown affordance and retained browse state, per-job pause and horizontal actions, merge library/downloads, hide incomplete from Verify, require verified for media, navigation shortcuts, fixed-size window candidate, form spacing and documentation. This commit addresses explicit region, dropdown arrow, retained Browse DOM and scroll, per-job pause, horizontal job/storage actions, full-width storage path, media selector spacing and checkbox alignment. Remaining: backend completion/verification gating and merged library/navigation, sizing decision, documentation and physical regression. No CI dispatch.
+
+## Cycle 38 — permanent attribution
+Replaced development footer with Credits · chenxiaolong for NUDL · Nyx Asteria for GUI. Plain text until safe external-link handling is implemented; full upstream attribution and GPL notices remain documentation requirements. Approved preferred window size 1200×750 logical pixels, adaptive fixed sizing pending. No CI dispatch.

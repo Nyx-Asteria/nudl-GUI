@@ -71,3 +71,5 @@ label input,label select { width:100%; color:var(--text) }
 .checkbox-row { display:flex; align-items:center; gap:10px; margin:16px 0 }
 .checkbox-row input { width:auto; flex:none; margin:0 }
 main > .firmware-item, main > div + div { margin-top:12px }
+
+footer { font-size:13px; }
