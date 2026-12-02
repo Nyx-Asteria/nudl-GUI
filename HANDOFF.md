@@ -113,3 +113,6 @@ Rename USB Tools to Media Tools; allow user to indicate USB or SD, require expli
 
 ## Cycle 32 — persistent media metadata
 Optional media type on queue job (not Package identity), validated known values, persisted in atomic sidecar outside payload under ownership lock. Library exposes optional media type; browser passes catalog value and Media Tools recommends USB/SD. Old jobs and library entries remain readable; unknown media requires manual confirmation. Metadata is catalog/UI supplied, advisory only; DVD unsupported and physical media validation pending. Native build unverified.
+
+## Cycle 33 — CI backlog control
+Latest ten Actions runs inspected, all queued. Add per-workflow/per-ref concurrency cancellation for superseded runs in both desktop workflows. Windows first in native matrix (not a scheduling guarantee). Existing historical queued runs may require manual cancellation; no build result or executable verified. Prioritize first Windows executable and compile fixes before further feature expansion.
