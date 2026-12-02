@@ -26,7 +26,18 @@ function show(page) {
    const select=document.createElement('select');
    for(const [i,name] of ['Kia','Hyundai Light','Hyundai Dark'].entries()) select.add(new Option(name,themes[i]));
    select.value=theme; select.onchange=()=>{theme=select.value; document.documentElement.dataset.theme=theme; localStorage.setItem('appearance',theme)};
-   label.append(select); content.append(label); return;
+   label.append(select); content.append(label);
+   const section=document.createElement('section');section.className='firmware-item';content.append(section);
+   const heading=document.createElement('h2');heading.textContent='Firmware storage';
+   const path=document.createElement('input');path.type='text';path.placeholder='Absolute folder path';path.setAttribute('aria-label','Firmware storage folder');
+   const status=document.createElement('p');status.setAttribute('role','status');
+   const save=document.createElement('button');save.textContent='Save location';
+   const reset=document.createElement('button');reset.textContent='Restore default';
+   const invoke=window.__TAURI__?.core?.invoke;
+   if(invoke)invoke('storage_current').then(v=>{path.value=v}).catch(e=>{status.textContent=String(e)});
+   const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Interrupted jobs may require the original storage location.'}catch(e){status.textContent=String(e)}};
+   save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
+   section.append(heading,path,save,reset,status);return;
  }
  const empty=document.createElement('p'); empty.className='empty'; empty.textContent='Backend connection pending. No live data loaded.'; content.append(empty);
 }

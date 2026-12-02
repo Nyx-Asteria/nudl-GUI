@@ -19,9 +19,10 @@ fn main() {
             use tauri::Manager;
             let queue=queue::Queue::open(app.path().app_data_dir()?).map_err(std::io::Error::other)?;
             app.manage(queue);
+            app.manage(storage::Storage::open(app.handle()).map_err(std::io::Error::other)?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list, library::library_verify])
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list, library::library_verify])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }

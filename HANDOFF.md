@@ -71,3 +71,6 @@ Confirmed branch HEAD before work; expected SHA update guards concurrent edits. 
 
 ## Cycle 18 — offline managed verification
 Added library_verify IPC using existing NUDL verifier, managed identity validation, destination lock, historical marker invalidation/recreation and Tauri channel progress. Library and Verify pages expose verification actions. Verify page currently reuses managed library list; arbitrary external directories and picker pending. No native build or runtime verification yet. Next configurable storage and external verify picker.
+
+## Cycle 19 — configurable storage
+Persist custom absolute root in app-data storage.json via tempfile replacement. Root immutable per application launch; Settings accepts typed path and restore default, applies next launch, no migration. Download and library/verify use shared root. Existing queue entries are not yet bound to original root; switching roots with interrupted jobs can start a fresh transfer, warned in UI; must fix before release. Native folder picker pending. Native compilation unverified.
