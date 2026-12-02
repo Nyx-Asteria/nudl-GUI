@@ -83,3 +83,6 @@ Added managed source verification, destination folder picker, empty-folder requi
 
 ## Cycle 22 — queue root binding and native CI
 Fixed missed storage integration in worker. New jobs persist original root, claim returns package and root, Downloads displays binding. Legacy unbound jobs fail closed and require requeue at original location. Added native Tauri check/test matrix Windows, Linux, Intel and ARM macOS; no locked flag until desktop lockfile exists. Library still shows active root only. Native CI results pending. Next automatic advancement, cancellation and theme.
+
+## Cycle 23 — sequential queue runner
+Added explicit Start queued downloads action, exclusive runner guard shared with single-job starts, snapshot of eligible queued IDs, sequential download/verify, skip removed entries, continue after transfer failures but stop on persistence errors. Failed jobs require manual retry; new arrivals wait for next run. Runner exclusivity unit test added, not executed. No pause/stop yet; native CI pending verification.

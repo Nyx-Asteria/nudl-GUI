@@ -18,7 +18,7 @@ pub struct Job { #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub p
 #[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
-pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>);
+pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool);
 impl Queue {
     fn add(&self, package: Package, root: PathBuf) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
@@ -108,6 +108,7 @@ impl Queue {
 pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Manager;
     let queue = app.state::<Queue>();
+    let _runner=queue.runner()?;
     let (package,root) = queue.claim(id)?;
     let result = run_package(&queue, id, package, root).await;
     queue.finish(id, result.clone())?;
@@ -187,7 +188,7 @@ impl Queue {
                 job.error=Some("Interrupted by application exit. Retry to resume.".into());
             }
         }
-        let queue=Self(Mutex::new(inner),Some(path),Some(lock));
+        let queue=Self(Mutex::new(inner),Some(path),Some(lock),std::sync::atomic::AtomicBool::new(false));
         {let state=queue.0.lock().map_err(|_|"Queue unavailable")?;queue.save(&state)?;}
         Ok(queue)
     }
@@ -199,5 +200,52 @@ impl Queue {
         tmp.write_all(&data).and_then(|_|tmp.as_file().sync_all()).map_err(|e|e.to_string())?;
         tmp.persist(path).map_err(|e|e.to_string())?;
         Ok(())
+    }
+}
+
+struct Runner<'a>(&'a std::sync::atomic::AtomicBool);
+impl Drop for Runner<'_>{
+    fn drop(&mut self){self.0.store(false,std::sync::atomic::Ordering::Release);}
+}
+impl Queue {
+    fn runner(&self)->Result<Runner<'_>,String>{
+        self.3.compare_exchange(false,true,std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).map_err(|_|"Queue already running")?;
+        Ok(Runner(&self.3))
+    }
+}
+#[tauri::command]
+pub fn queue_active(queue:tauri::State<'_,Queue>)->bool{
+    queue.3.load(std::sync::atomic::Ordering::Acquire)
+}
+#[tauri::command]
+pub async fn queue_run(app:tauri::AppHandle)->Result<(),String>{
+    use tauri::Manager;
+    let queue=app.state::<Queue>();
+    let _runner=queue.runner()?;
+    // Snapshot the eligible IDs: new arrivals wait for the next explicit run.
+    let ids:Vec<_>=queue.list()?.into_iter().filter(|j|j.status==Status::Queued&&j.root.is_some()).map(|j|j.id).collect();
+    for id in ids {
+        let (package,root)=match queue.claim(id){
+            Ok(v)=>v,
+            Err(e)=>{
+                if !queue.list()?.iter().any(|j|j.id==id){continue;}
+                return Err(e);
+            }
+        };
+        let result=run_package(&queue,id,package,root).await;
+        queue.finish(id,result)?;
+    }
+    Ok(())
+}
+#[cfg(test)]
+mod runner_tests{
+    use super::*;
+    #[test]
+    fn exclusive_runner_releases_on_drop(){
+        let q=Queue::default();
+        let guard=q.runner().unwrap();
+        assert!(q.runner().is_err());
+        drop(guard);
+        assert!(q.runner().is_ok());
     }
 }

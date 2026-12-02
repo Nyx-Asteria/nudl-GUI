@@ -3,6 +3,8 @@ export function mountDownloads(content) {
  const list=make('div'), status=make('p');status.setAttribute('role','status');content.append(status,list);
  const invoke=window.__TAURI__?.core?.invoke;
  if(!invoke){status.textContent='Native application required';return}
+ const run=make('button','Start queued downloads');content.insertBefore(run,list);
+ run.onclick=async()=>{run.disabled=true;try{await invoke('queue_run')}catch(e){status.textContent=String(e)}finally{refresh()}};
  const samples=new Map();let busy=false;let timer;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
  const eta=n=>Number.isFinite(n)?Math.ceil(n/60)+' min':'—';
@@ -11,7 +13,8 @@ export function mountDownloads(content) {
    if(busy)return;busy=true;
    try{
      const jobs=await invoke('queue_list');if(!content.contains(list))return;
-     const active=jobs.some(j=>j.status==='running');
+     const active=await invoke('queue_active')||jobs.some(j=>j.status==='running');
+     run.disabled=active||!jobs.some(j=>j.status==='queued'&&j.root);
      list.replaceChildren();if(!jobs.length)list.append(make('p','No queued firmware'));
      for(const job of jobs){
        const item=make('section');item.className='firmware-item';
