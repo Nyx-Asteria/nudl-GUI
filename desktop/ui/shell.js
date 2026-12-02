@@ -3,7 +3,7 @@ import { mountExternalVerify } from './external.js';
 import { mountLibrary } from './library.js';
 import { mountDownloads } from './downloads.js';
 import { mountBrowser, invalidateBrowser } from './browser.js';
-const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
+const pages = ['Browse','Downloads','Library','Verify','Media Tools','Settings'];
 const nav = document.querySelector('nav');
 const content = document.querySelector('#content');
 const themes = ['kia','hyundai_light','hyundai_dark','genesis'];
@@ -23,7 +23,7 @@ function show(page) {
    mountLibrary(content); return;
  } else if (page === 'Verify') {
    mountExternalVerify(content); mountLibrary(content,true); return;
- } else if (page === 'USB Tools') {
+ } else if (page === 'Media Tools') {
    mountUsb(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';

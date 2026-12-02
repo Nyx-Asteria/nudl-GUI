@@ -107,3 +107,6 @@ Browser uses backend years, groups eligible entries by brand and original vehicl
 
 ## Cycle 30 — offline catalog fixtures
 Reinspected supplied ZIP: 1667 entries after excluding three duplicate US Raw files (232 rows). Added allowlist-based offline fixture generator, preserving empty vs unavailable catalogs, and small actual US K5 fixture with Rust year regression test. Full sanitized snapshot not committed yet; generator and tests not executed in CI. No download tokens, server URLs or authentication metadata in fixture output.
+
+## Cycle 31 — Media Tools initial UI
+Rename USB Tools to Media Tools; allow user to indicate USB or SD, require explicit media/filesystem confirmation before copying, reset confirmation when package/media/destination changes. Existing safe copy/verify backend unchanged. No automatic media identification or enforcement yet; media selection is informational, DVD burning unsupported. Persisting authoritative media metadata without changing package identity and filesystem preflight are next. Build unverified.
