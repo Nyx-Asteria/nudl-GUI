@@ -1,137 +1,47 @@
-# nudl
+<p align="center"><img src="docs/images/banner.svg" alt="NUDL GUI — Navigation updates, without the command line" width="960"></p>
 
-nudl (**N**avigation **U**pdate **D**own**l**oader) is an unofficial tool for downloading firmware images for HMG infotainment systems.
+<p align="center"><a href="https://github.com/Nyx-Asteria/nudl-GUI/releases">Downloads</a> · <a href="docs/TUTORIAL.md">Getting started</a> · <a href="docs/README.md">Documentation</a> · <a href="docs/BUILDING.md">Build from source</a></p>
 
-NOTE: This tool only supports downloading the same publicly available firmware as what's obtainable with the official Navigation Updater software without logging in.
+## Your firmware. Your desktop.
 
-Features:
-* Runs on Linux, Windows, macOS, and most other desktop OS's
-* Downloads firmware chunks in parallel for faster downloads
-* Interrupted downloads can be resumed
+NUDL GUI is an unofficial desktop frontend for [NUDL](https://github.com/chenxiaolong/nudl), the Navigation Update Downloader by chenxiaolong. Browse publicly available Hyundai, Kia and Genesis infotainment firmware, manage downloads, verify files and prepare installation media in one application.
 
-## Usage
+### Everything in one place
 
-First, download nudl from the [releases page](https://github.com/chenxiaolong/nudl/releases) or [build it from source](#building-from-source).
+| Browse | Downloads | Verify | Media Tools |
+| --- | --- | --- | --- |
+| Search by market, year and vehicle | Queue, pause and resume transfers | Check managed or external firmware | Copy verified packages to empty USB or SD media |
 
-Then, to list the available vehicle models and firmware versions, run:
+- Parallel downloads with progress, speed and estimated time remaining.
+- Persistent queue and organized local firmware storage.
+- Automatic integrity verification and manual re-verification.
+- Four independent application appearances: Kia, Hyundai Light, Hyundai Dark and Genesis.
 
-```bash
-nudl list -b <brand>
-```
+## Getting started
 
-where `<brand>` is `hyundai`, `kia`, or `genesis`.
+1. Obtain the Windows executable from [Releases](https://github.com/Nyx-Asteria/nudl-GUI/releases) when published.
+2. Select your market, model year and vehicle.
+3. Confirm the exact firmware version and add it to Downloads.
+4. Download and verify the package, then prepare the required media.
 
+[Read the complete tutorial →](docs/TUTORIAL.md)
 
-To download the latest firmware for a vehicle, run:
+## Platform support
 
-```bash
-nudl download -b <brand> -m <model> -o <output directory>
-```
+| Platform | Status |
+| --- | --- |
+| Windows x64 | Application build and initial physical testing confirmed |
+| Linux | Source support; desktop validation pending |
+| macOS | Source support; desktop validation pending |
 
-`<output directory>` should be the root directory of the USB drive (without any additional subdirectories). Downloading to the local disk first and then copying the downloaded files to the USB drive later also works.
+> NUDL GUI only accesses firmware publicly available without signing in. A matching vehicle name does not establish firmware compatibility. Follow the manufacturer's vehicle-specific update instructions. This application does not install firmware in the vehicle.
 
-If a model has multiple variants that share the same model ID (for example, HEV vs PHEV), `nudl download` will error and list the available firmware versions. Disambiguate by specifying the model name or exact firmware version shown by `nudl list`:
+## Documentation
 
-```bash
-nudl download -b <brand> -m <model> -n <model name>
-# Or
-nudl download -b <brand> -m <model> -v <firmware version>
-```
+[User guide](docs/README.md) · [Tutorial](docs/TUTORIAL.md) · [Building](docs/BUILDING.md) · [Original CLI guide](docs/CLI.md)
 
-To download firmware for a specific region, pass in `-r <region>`. The default region is determined server-side, likely via GeoIP. The list of known regions are:
+## Credits & license
 
-* `BR` - Brazil
-* `CA` - Canada
-* `EU` - Europe
-* `ID` - Indonesia
-* `IN` - India
-* `JP` - Japan
-* `KR` - South Korea
-* `ME` - Middle East
-* `NZ` - New Zealand
-* `RU` - Russia & CIS
-* `SG` - Singapore
-* `TR` - Turkey
-* `US` - United States
+Original NUDL engine: [chenxiaolong](https://github.com/chenxiaolong/nudl). Desktop GUI: [Nyx Asteria](https://github.com/Nyx-Asteria).
 
-Firmware files are downloaded with 4 parallel connections by default. This can be changed with the `-c`/`--concurrency` argument. To interrupt a download, simply use Ctrl-C as usual. Rerunning the same command will resume the download.
-
-nudl validates all checksums during the download. If the command doesn't fail with an error, then all of the downloaded files are valid.
-
-For more information about other command-line arguments, see `--help`.
-
-## Verifying existing firmware
-
-To verify an existing firmware directory against the checksums contained inside the `<model>.ver` file, run:
-
-```bash
-nudl verify -d <directory>
-```
-
-Verification normally happens as part of the download process, but this command can be useful for verifying the integrity of the files after the firmware has been copied elsewhere (e.g. to a USB drive). The car itself also checks file integrity before installation.
-
-Verifying existing firmware does not require network access.
-
-## Tab completion
-
-Tab completion configs can be generated from nudl itself.
-
-#### bash
-
-Add to `~/.bashrc`:
-
-```bash
-eval "$(nudl completion -s bash)"
-```
-
-#### zsh
-
-Add to `~/.zshrc`:
-
-```bash
-eval "$(nudl completion -s zsh)"
-```
-
-#### fish
-
-Add to `~/.config/fish/config.fish`:
-
-```bash
-nudl completion -s fish | source
-```
-
-#### PowerShell
-
-Add to PowerShell's `profile.ps1` startup script:
-
-```powershell
-Invoke-Expression (& nudl completion -s powershell)
-```
-
-## Building from source
-
-To build from source, first make sure that the Rust toolchain is installed. It can be installed from https://rustup.rs/ or the OS's package manager.
-
-Build nudl using the following command:
-
-```bash
-cargo build --release
-```
-
-The resulting executable will be in `target/release/nudl` or `target\release\nudl.exe`.
-
-## Verifying digital signatures
-
-To verify the digital signatures of the downloads, follow [the steps here](https://github.com/chenxiaolong/chenxiaolong/blob/master/VERIFY_SSH_SIGNATURES.md).
-
-## Contributing
-
-([AI policy](https://github.com/chenxiaolong/chenxiaolong/blob/master/AI_POLICY.md))
-
-Bug fix pull requests are welcome and much appreciated!
-
-If you are interested in implementing a new feature and would like to see it included in nudl, please open an issue to discuss it first.
-
-## License
-
-nudl is licensed under GPL-3.0-only. Please see [`LICENSE`](./LICENSE) for the full license text.
+This fork retains the original CLI and is licensed under [GPL-3.0-only](LICENSE). It is not affiliated with Hyundai Motor Group.

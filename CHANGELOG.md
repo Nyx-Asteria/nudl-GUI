@@ -1,3 +1,13 @@
+# NUDL GUI changelog
+
+## 1.0.0 — release candidate
+
+- Desktop firmware browser, persistent resumable downloads, verification and media preparation.
+- Four themes, custom window chrome, documentation links and organized storage.
+- Windows build confirmed; final regression and other platform validation pending.
+
+## Upstream NUDL history
+
 <!--
     When adding new changelog entries, use [Issue #0] to link to issues and
     [PR #0] to link to pull requests. Then run:

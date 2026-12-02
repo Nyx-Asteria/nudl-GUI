@@ -1,5 +1,3 @@
-The changelog can be found at: [`CHANGELOG.md`](./CHANGELOG.md).
+# Release information
 
----
-
-See [`README.md`](./README.md) for information on how to use nudl and how to verify the digital signatures of the downloads.
+See [changelog](CHANGELOG.md), [usage tutorial](docs/TUTORIAL.md) and [build instructions](docs/BUILDING.md). Original upstream signature instructions are preserved in [CLI documentation](docs/CLI.md).
