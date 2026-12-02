@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 pub mod cancel;
+pub mod catalog;
 pub mod cli;
 pub mod client;
 mod constants;
