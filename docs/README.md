@@ -18,7 +18,7 @@ Default: `Documents/NUDL-GUI/<brand>/<vehicle>/<firmware version>/`. Keep the ma
 
 ## Media safety
 
-The destination must be empty. The application does not format media, detect physical removable drives, or burn optical discs. Confirm the manufacturer's required filesystem, capacity and media type yourself. Copying never intentionally overwrites existing files. A failed copy can leave partial files; inspect the destination before retrying. Verification checks integrity, not vehicle compatibility.
+The destination must be empty except for recognized Windows system folders. The application does not format media, detect physical removable drives, or burn optical discs. Confirm the manufacturer's required filesystem, capacity and media type yourself. Copying never intentionally overwrites existing files. A failed copy can leave partial files; inspect the destination before retrying. Verification checks integrity, not vehicle compatibility.
 
 ## Troubleshooting
 

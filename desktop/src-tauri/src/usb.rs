@@ -14,8 +14,19 @@ fn inventory(root:&Path,dir:&Path,out:&mut Vec<(PathBuf,u64)>)->Result<(),String
     }
     Ok(())
 }
+fn check_destination(dest:&Path)->Result<(),String>{
+    for entry in fs::read_dir(dest).map_err(|e|e.to_string())? {
+        let entry=entry.map_err(|e|e.to_string())?;
+        let kind=entry.file_type().map_err(|e|e.to_string())?;
+        let name=entry.file_name();
+        let allowed=kind.is_dir() && !kind.is_symlink() &&
+            (name.eq_ignore_ascii_case("System Volume Information") || name.eq_ignore_ascii_case("$RECYCLE.BIN"));
+        if !allowed {return Err("Destination must be empty except for recognized Windows system folders; no files will be overwritten".into());}
+    }
+    Ok(())
+}
 fn copy_empty(source:&Path,dest:&Path,progress:impl Fn(CopyProgress))->Result<(),String>{
-    if fs::read_dir(dest).map_err(|e|e.to_string())?.next().is_some(){return Err("Destination must be empty; no files will be overwritten".into());}
+    check_destination(dest)?;
     let mut files=Vec::new();inventory(source,source,&mut files)?;
     let total=files.iter().try_fold(0u64,|a,(_,n)|a.checked_add(*n)).ok_or("Size overflow")?;
     if fs2::available_space(dest).map_err(|e|e.to_string())?<total{return Err("Insufficient destination space".into());}
@@ -41,9 +52,25 @@ pub async fn usb_export(app:tauri::AppHandle,package:Package,destination:String,
     let dest=dest.canonicalize().map_err(|e|e.to_string())?;
     let root=root.canonicalize().map_err(|e|e.to_string())?;
     if dest.starts_with(&root)||root.starts_with(&dest){return Err("Destination overlaps managed storage".into());}
+    check_destination(&dest)?;
     nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed: {e:#}"))?;
     let source=entry.path;
     let target=dest.clone();
     tauri::async_runtime::spawn_blocking(move||copy_empty(&source,&target,|p|{let _=progress.send(p);})).await.map_err(|e|e.to_string())??;
-    nudl::service::verify_firmware(&dest,4,|_|{}).await.map_err(|e|format!("Destination verification failed: {e:#}"))
+    nudl::service::verify_firmware(&dest,4,|_|{}).await.map_err(|e|format!("Destination verification failed; copied files remain: {e:#}"))
+}
+
+#[cfg(test)]
+mod destination_tests {
+    use super::*;
+    #[test]
+    fn windows_metadata_allowed_but_user_content_rejected(){
+        let dir=tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("System Volume Information")).unwrap();
+        fs::create_dir(dir.path().join("$RECYCLE.BIN")).unwrap();
+        assert!(check_destination(dir.path()).is_ok());
+        fs::write(dir.path().join("existing.bin"),b"keep").unwrap();
+        assert!(check_destination(dir.path()).is_err());
+        assert_eq!(fs::read(dir.path().join("existing.bin")).unwrap(),b"keep");
+    }
 }

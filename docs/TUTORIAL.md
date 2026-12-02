@@ -16,7 +16,7 @@ A successful download is automatically verified. Select **Verify firmware** to r
 
 ## 4. Prepare installation media
 
-Choose **Open Media Tools** or select Media Tools from the sidebar. Select the verified package and correct USB or SD type. Choose an empty media root folder. Check the required filesystem and media type using the manufacturer's instructions, then tick the confirmation box and select **Copy and verify**.
+Choose **Open Media Tools** or select Media Tools from the sidebar. Select the verified package and correct USB or SD type. Choose an empty media root folder (Windows System Volume Information and $RECYCLE.BIN directories are allowed). Check the required filesystem and media type using the manufacturer's instructions, then tick the confirmation box and select **Copy and verify**.
 
 Wait for **Copy and verification passed** before safely ejecting the media. If copying fails, partial files may remain. Do not install failed or incomplete packages.
 
