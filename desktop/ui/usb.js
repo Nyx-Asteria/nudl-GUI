@@ -4,9 +4,9 @@ export async function mountUsb(content){
  const select=document.createElement('select'),choose=make('button','Choose empty media folder'),path=make('p','No destination selected'),start=make('button','Copy and verify'),status=make('p',''),bar=document.createElement('progress');
  start.disabled=true;bar.hidden=true;status.setAttribute('role','status');let dest=null;
  const media=document.createElement('select');for(const kind of ['USB','SD'])media.add(new Option(kind,kind));
- const confirm=document.createElement('input');confirm.type='checkbox';const confirmation=make('label','');confirmation.append(confirm,document.createTextNode('I checked the required media type and filesystem for this vehicle.'));
+ const confirm=document.createElement('input');confirm.type='checkbox';const confirmation=make('label','');confirmation.className='checkbox-row';confirmation.append(confirm,document.createTextNode('I checked the required media type and filesystem for this vehicle.'));
  const ready=()=>{start.disabled=!dest||!select.options.length||!confirm.checked};confirm.onchange=ready;media.onchange=()=>{confirm.checked=false;ready()};select.onchange=()=>{confirm.checked=false;ready()};
- panel.append(make('p','Select firmware and an empty USB or SD card folder. Existing files will never be overwritten. Optical disc burning is not supported.'),select,media,choose,path,confirmation,start,bar,status);
+ panel.append(make('p','Select firmware and an empty USB or SD card folder. Existing files will never be overwritten. Optical disc burning is not supported.'));const selectors=make('div','');selectors.className='actions media-selectors';selectors.append(select,media);panel.append(selectors,choose,path,confirmation,start,bar,status);
  try{
  const invoke=window.__TAURI__.core.invoke,entries=await invoke('library_list');
  for(const [i,e] of entries.entries())select.add(new Option(e.package.name+' · '+e.package.versions.join(' · ')+' · '+(e.media_type||'Media unknown'),String(i)));

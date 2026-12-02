@@ -7,7 +7,7 @@ export function mountDownloads(content) {
  run.onclick=async()=>{run.disabled=true;try{await invoke('queue_run')}catch(e){status.textContent=String(e)}finally{refresh()}};
  const stop=make('button','Stop after current package');stop.disabled=true;content.insertBefore(stop,list);
  stop.onclick=async()=>{stop.disabled=true;try{await invoke('queue_stop_after_current');refresh()}catch(e){status.textContent=String(e)}};
- const pause=make('button','Pause active download');pause.disabled=true;content.insertBefore(pause,list);
+ const pause=make('button','Pause active download');pause.disabled=true;
  pause.onclick=async()=>{pause.disabled=true;try{await invoke('queue_pause');refresh()}catch(e){status.textContent=String(e)}};
  const samples=new Map();let busy=false;let timer;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
@@ -37,14 +37,16 @@ export function mountDownloads(content) {
        }else samples.delete(job.id);
        if(job.root)item.append(make('p','Storage: '+job.root));
        if(job.error)item.append(make('p',job.error));
+       const actions=make('div');actions.className='actions';
+       if(job.status==='running'){actions.append(pause)}
        if(job.status==='queued'||job.status==='failed'||job.status==='paused'){
          const start=make('button',job.status==='paused'?'Resume download':job.status==='failed'?'Retry / resume':'Start download');start.disabled=active;
-         start.onclick=async()=>{start.disabled=true;try{await invoke('queue_start',{id:job.id})}catch(e){status.textContent=String(e)}finally{refresh()}};item.append(start);
+         start.onclick=async()=>{start.disabled=true;try{await invoke('queue_start',{id:job.id})}catch(e){status.textContent=String(e)}finally{refresh()}};actions.append(start);
        }
        if(job.status!=='running'){
-         const remove=make('button','Remove from queue');remove.onclick=async()=>{try{await invoke('queue_remove',{id:job.id});refresh()}catch(e){status.textContent=String(e)}};item.append(remove);
+         const remove=make('button','Remove from queue');remove.onclick=async()=>{try{await invoke('queue_remove',{id:job.id});refresh()}catch(e){status.textContent=String(e)}};actions.append(remove);
        }
-       list.append(item);
+       item.append(actions);list.append(item);
      }
    }catch(e){status.textContent=String(e)}finally{busy=false}
  }

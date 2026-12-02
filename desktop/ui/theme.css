@@ -58,3 +58,16 @@ label input,label select { width:100%; color:var(--text) }
 .catalog-metadata dt { color:var(--secondary) }
 .catalog-metadata dd { margin:0; overflow-wrap:anywhere }
 .firmware-item + .firmware-item { margin-top:12px }
+
+/* Shared action and form layout */
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px }
+.firmware-item .actions button { margin:0 }
+.storage-path { width:100%; min-width:0 }
+.vehicle-combo { display:flex; gap:6px; align-items:stretch }
+.vehicle-combo input { flex:1; min-width:0 }
+.vehicle-combo button { flex:0 0 44px }
+.vehicle-options { margin-top:6px; margin-bottom:12px }
+.media-selectors select:first-child { flex:1; min-width:0; max-width:100% }
+.checkbox-row { display:flex; align-items:center; gap:10px; margin:16px 0 }
+.checkbox-row input { width:auto; flex:none; margin:0 }
+main > .firmware-item, main > div + div { margin-top:12px }
