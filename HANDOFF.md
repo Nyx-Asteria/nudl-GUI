@@ -44,3 +44,6 @@ Wired region selection and refresh to catalog IPC, dynamic year options, searcha
 
 ## Cycle 9 — storage policy
 User selected Documents/NUDL-GUI default. Added native default_storage IPC using Tauri document directory and package path helper for region/brand/model/package with traversal and Windows reserved-name rejection tests. No directory creation until download. Custom root picker, persistent setting, stable package key and collision/symlink checks remain pending; helper not yet connected to downloads. Native build/tests pending.
+
+## Cycle 10 — simplified storage
+User supersedes prior hierarchy: Documents/NUDL-GUI/<Brand>/<Vehicle display name>/<Firmware package>/, e.g. Kia/2022 K5/DL322.USA.0000.V015.012.260507. Removed region and model ID from package_path arguments. Preserve these in future library metadata; detect collisions before writing, never silently merge packages. Display-name normalization and multi-version package key policy remain pending live catalog inspection. No migration needed for this unconnected helper. Build unverified.

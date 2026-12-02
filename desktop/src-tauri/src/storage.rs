@@ -23,10 +23,10 @@ fn safe_segment(value: &str) -> Result<&str, String> {
     Ok(value)
 }
 
-pub fn package_path(root: &Path, region: &str, brand: &str, model: &str, package: &str) -> Result<PathBuf, String> {
+pub fn package_path(root: &Path, brand: &str, vehicle_name: &str, package: &str) -> Result<PathBuf, String> {
     if !root.is_absolute() { return Err("Storage root must be absolute".into()); }
     let mut path = root.to_path_buf();
-    for value in [region, brand, model, package] { path.push(safe_segment(value)?); }
+    for value in [brand, vehicle_name, package] { path.push(safe_segment(value)?); }
     Ok(path)
 }
 
