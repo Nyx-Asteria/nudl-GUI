@@ -37,8 +37,14 @@ fn validate_concurrency(n: usize) -> Result<()> {
 pub async fn download_firmware(
     request: &DownloadRequest,
     output: &Path,
-    mut emit: impl FnMut(Progress),
+    emit: impl FnMut(Progress),
 ) -> Result<()> {
+    download_firmware_controlled(request,output,&std::sync::atomic::AtomicBool::new(false),emit).await
+}
+
+pub async fn download_firmware_controlled(
+    request:&DownloadRequest, output:&Path, stop:&std::sync::atomic::AtomicBool, mut emit:impl FnMut(Progress),
+)->Result<()> {
     validate_concurrency(request.concurrency)?;
     ensure!(!request.versions.is_empty(), "No firmware version selected");
     let (client, region, guid) = prepare_client(request.brand, Some(&request.region), false).await?;
@@ -53,7 +59,7 @@ pub async fn download_firmware(
     let directory = Dir::open_ambient_dir(output, ambient_authority())?;
     let (worker, mut rx) = Downloader::new(directory, client, car, firmware,
         request.concurrency, request.retries, request.keep_raw);
-    let task = worker.download();
+    let task = worker.download_controlled(stop);
     tokio::pin!(task);
     loop {
         tokio::select! {

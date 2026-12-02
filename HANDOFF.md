@@ -89,3 +89,6 @@ Added explicit Start queued downloads action, exclusive runner guard shared with
 
 ## Cycle 24 — graceful queue stop
 Added stop-after-current control synchronized with next-job claim and runner acquisition/release. Current package completes download and verification, remaining jobs stay queued. Active transfer pause deliberately deferred: upstream Downloader uses JoinSet and spawn_blocking, dropping futures can leave blocking writers alive. Need cooperative scheduling stop and drain, including failure paths, before exposing immediate pause. Native compile/tests pending.
+
+## Cycle 25 — cooperative downloader groundwork
+Added controlled downloader entrypoint accepting atomic stop flag. Stop prevents new download/postprocess scheduling and drains existing JoinSet tasks before returning Interrupted. First task error also drains other tasks rather than aborting their futures. Existing CLI entrypoint uses unset flag. Service exposes controlled variant; GUI pause wiring and status transition still pending. Active tasks may take substantial time; no immediate abort. Native compile and regression validation outstanding.
