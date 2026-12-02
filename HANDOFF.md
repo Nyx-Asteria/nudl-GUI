@@ -101,3 +101,6 @@ Added independent Genesis-inspired black/copper palette, persisted fourth theme 
 
 ## Cycle 28 — catalog metadata
 Based on user-provided international raw catalog, retain English/localized names, mcode, platform/media, technical model names and release date. Desktop-only flattened CatalogVehicle preserves original normalized CLI JSON via serde skip. Expand bounded explicit year ranges, add tests. No token exposure. UI grouping and sanitized fixtures next; no compilation verified. Platform labels remain provisional; catalog ID not yet used for selection.
+
+## Cycle 29 — grouped vehicle browser
+Browser uses backend years, groups eligible entries by brand and original vehicle model name, displays English label with localized fallback, searches all package names and technical identifiers, renders each package with metadata and separate enqueue action. Exact original selector retained. Platform code shown verbatim pending verified mapping. No historical versions inferred. Grouping may need refinement for localized variants; native/UI tests pending.

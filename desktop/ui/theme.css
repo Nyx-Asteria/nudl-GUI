@@ -53,3 +53,8 @@ label input,label select { width:100%; color:var(--text) }
  --panel:#171514; --selected:#3e2420; --accent:#d0785f;
  --start:#080808; --end:#191312; --neutral:#51413a;
 }
+
+.catalog-metadata { display:grid; grid-template-columns:minmax(90px, 1fr) 2fr; gap:6px 12px; font-size:13px }
+.catalog-metadata dt { color:var(--secondary) }
+.catalog-metadata dd { margin:0; overflow-wrap:anywhere }
+.firmware-item + .firmware-item { margin-top:12px }
