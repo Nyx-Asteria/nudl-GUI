@@ -1,3 +1,4 @@
+import { mountExternalVerify } from './external.js';
 import { mountLibrary } from './library.js';
 import { mountDownloads } from './downloads.js';
 import { mountBrowser, invalidateBrowser } from './browser.js';
@@ -20,7 +21,7 @@ function show(page) {
  } else if (page === 'Library') {
    mountLibrary(content); return;
  } else if (page === 'Verify') {
-   mountLibrary(content,true); return;
+   mountExternalVerify(content); mountLibrary(content,true); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');
@@ -37,7 +38,8 @@ function show(page) {
    if(invoke)invoke('storage_current').then(v=>{path.value=v}).catch(e=>{status.textContent=String(e)});
    const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Interrupted jobs may require the original storage location.'}catch(e){status.textContent=String(e)}};
    save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
-   section.append(heading,path,save,reset,status);return;
+   const browse=document.createElement('button');browse.textContent='Browse…';browse.onclick=async()=>{try{const selected=await invoke('choose_folder');if(selected!==null)path.value=selected}catch(e){status.textContent=String(e)}};
+   section.append(heading,path,browse,save,reset,status);return;
  }
  const empty=document.createElement('p'); empty.className='empty'; empty.textContent='Backend connection pending. No live data loaded.'; content.append(empty);
 }

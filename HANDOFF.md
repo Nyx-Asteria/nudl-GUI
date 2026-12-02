@@ -74,3 +74,6 @@ Added library_verify IPC using existing NUDL verifier, managed identity validati
 
 ## Cycle 19 — configurable storage
 Persist custom absolute root in app-data storage.json via tempfile replacement. Root immutable per application launch; Settings accepts typed path and restore default, applies next launch, no migration. Download and library/verify use shared root. Existing queue entries are not yet bound to original root; switching roots with interrupted jobs can start a fresh transfer, warned in UI; must fix before release. Native folder picker pending. Native compilation unverified.
+
+## Cycle 20 — native folder selection and external verification
+Added Tauri dialog plugin, Rust-side native folder picker, Settings Browse button, external offline verification with channel progress. External verification rejects paths overlapping active managed storage; managed verification retains ownership lock. External folders are not imported or marked verified; concurrent modification by other programs is not prevented. Native plugin compilation/platform dialog behavior unverified. Next USB export and queue root binding.
