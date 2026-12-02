@@ -20,3 +20,6 @@ Windows, macOS (Intel/ARM), Linux: native CI build/test matrix; CLI parity tests
 
 ## Next action
 Inspect client/download/verify/cancel implementation and CLI flags in full; audit Comfort actual source. Establish shared library boundary with CLI regression CI before wiring Tauri commands. No tests have run at this checkpoint.
+
+## Cycle 2
+Extracted shared library module root, client preparation and selectors; CLI now imports shared modules. Audited CLI flags and cancellation: blocking tasks use CancelOnDrop, so GUI resume must wait for worker quiescence. Concurrency range 1–16, retries default 3. Build validation pending; next check cargo test and CLI parity, then typed service and Comfort audit.
