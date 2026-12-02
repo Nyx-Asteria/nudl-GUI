@@ -62,3 +62,6 @@ Audited upstream download.rs: both totals are emitted before initial resumed byt
 
 ## Cycle 15 — destination ownership and retry
 Added persistent exact-package ownership sidecar and advisory per-destination lock outside firmware directory. Existing directories accepted only for identical package identity; failed jobs can retry with counters reset. Original NUDL partial files retained. Queue itself remains in memory; after restart reselect same package to resume. Crash between sidecar creation and directory creation fails closed and needs recovery UI. Symlink checks are not race-proof against hostile local modifications. Native build and actual resume unverified; fs2 and serde_json added. Next persistent queue and tests.
+
+## Cycle 16 — persistent queue
+Queue JSON stored in OS app-data directory, exclusive instance lock, same-directory tempfile replacement, save on enqueue/remove/claim/finish (not per byte). Restore interrupted running jobs as failed/retryable; corrupt state fails closed rather than overwriting. Manual retry; no auto advancement yet. Completion save failure reported but in-memory completion may differ from disk until next save. Native build and crash/restart tests outstanding. Next test persistence and implement library.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use std::sync::Mutex;
+use std::{sync::Mutex, path::PathBuf, io::Write};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -10,15 +10,15 @@ pub struct Package {
     pub name: String,
     pub versions: Vec<String>,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Status { Queued, Running, Completed, Failed }
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Job { pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
-#[derive(Default)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
-pub struct Queue(Mutex<Inner>);
+pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>);
 impl Queue {
     fn add(&self, package: Package) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
@@ -31,9 +31,11 @@ impl Queue {
         if q.jobs.iter().any(|j| j.package == package && matches!(j.status, Status::Queued | Status::Running)) {
             return Err("Firmware already queued".into());
         }
+        let before=q.clone();
         q.next_id = q.next_id.checked_add(1).ok_or("Queue ID exhausted")?;
         let job = Job { id: q.next_id, package, status: Status::Queued, progress: TransferProgress::default(), error: None };
         q.jobs.push(job.clone());
+        if let Err(e)=self.save(&q){*q=before;return Err(e);}
         Ok(job)
     }
     fn list(&self) -> Result<Vec<Job>, String> {
@@ -43,7 +45,9 @@ impl Queue {
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
         let i = q.jobs.iter().position(|j| j.id == id).ok_or("Unknown job")?;
         if q.jobs[i].status == Status::Running { return Err("Cannot remove active download".into()); }
+        let before=q.clone();
         q.jobs.remove(i);
+        if let Err(e)=self.save(&q){*q=before;return Err(e);}
         Ok(())
     }
 }
@@ -73,24 +77,29 @@ impl Queue {
     fn claim(&self, id: u64) -> Result<Package, String> {
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
         if q.jobs.iter().any(|j| j.status == Status::Running) { return Err("Another package is active".into()); }
+        let before=q.clone();
         let job = q.jobs.iter_mut().find(|j| j.id == id && matches!(j.status, Status::Queued | Status::Failed)).ok_or("Job is not queued")?;
         job.status = Status::Running;
         job.progress = TransferProgress::default();
         job.error = None;
-        Ok(job.package.clone())
+        let package=job.package.clone();
+        if let Err(e)=self.save(&q){*q=before;return Err(e);}
+        Ok(package)
     }
     fn progress(&self, id: u64, event: nudl::service::Progress) {
         if let Ok(mut q) = self.0.lock() {
             if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) { job.progress.apply(event); }
         }
     }
-    fn finish(&self, id: u64, result: Result<(), String>) {
+    fn finish(&self, id: u64, result: Result<(), String>) -> Result<(), String> {
         if let Ok(mut q) = self.0.lock() {
             if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) {
                 job.status = if result.is_ok() { Status::Completed } else { Status::Failed };
                 job.error = result.err();
             }
-        }
+            self.save(&q)?;
+            Ok(())
+        } else { Err("Queue unavailable".into()) }
     }
 }
 
@@ -100,7 +109,7 @@ pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
     let queue = app.state::<Queue>();
     let package = queue.claim(id)?;
     let result = run_package(&app, &queue, id, package).await;
-    queue.finish(id, result.clone());
+    queue.finish(id, result.clone())?;
     result
 }
 
@@ -123,9 +132,9 @@ async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Pa
     Ok(())
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct Counter { pub total: u64, pub done: u64 }
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 pub struct TransferProgress {
     pub download: Counter,
     pub postprocess: Counter,
@@ -157,5 +166,37 @@ mod progress_tests {
         assert_eq!((p.postprocess.total,p.postprocess.done),(200,50));
         p.apply(VerifyTotal(200));p.apply(VerifyDelta(10));
         assert!(p.verifying);assert_eq!(p.verify.done,10);
+    }
+}
+
+impl Queue {
+    pub fn open(dir: PathBuf) -> Result<Self, String> {
+        std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
+        let lock=std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(dir.join("queue.lock")).map_err(|e|e.to_string())?;
+        fs2::FileExt::try_lock_exclusive(&lock).map_err(|e|format!("Another application instance owns the queue: {e}"))?;
+        let path=dir.join("queue.json");
+        let mut inner:Inner=match std::fs::read(&path) {
+            Ok(data)=>serde_json::from_slice(&data).map_err(|e|format!("Cannot read queue: {e}"))?,
+            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Inner::default(),
+            Err(e)=>return Err(e.to_string()),
+        };
+        for job in &mut inner.jobs {
+            if job.status==Status::Running {
+                job.status=Status::Failed;
+                job.error=Some("Interrupted by application exit. Retry to resume.".into());
+            }
+        }
+        let queue=Self(Mutex::new(inner),Some(path),Some(lock));
+        {let state=queue.0.lock().map_err(|_|"Queue unavailable")?;queue.save(&state)?;}
+        Ok(queue)
+    }
+    fn save(&self, state:&Inner)->Result<(),String>{
+        let Some(path)=&self.1 else{return Ok(())};
+        let parent=path.parent().ok_or("Missing queue parent")?;
+        let mut tmp=tempfile::NamedTempFile::new_in(parent).map_err(|e|e.to_string())?;
+        let data=serde_json::to_vec(state).map_err(|e|e.to_string())?;
+        tmp.write_all(&data).and_then(|_|tmp.as_file().sync_all()).map_err(|e|e.to_string())?;
+        tmp.persist(path).map_err(|e|e.to_string())?;
+        Ok(())
     }
 }

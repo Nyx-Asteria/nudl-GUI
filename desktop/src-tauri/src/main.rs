@@ -14,7 +14,12 @@ fn main() {
     rustls::crypto::ring::default_provider().install_default()
         .expect("initialize TLS provider");
     tauri::Builder::default()
-        .manage(queue::Queue::default())
+        .setup(|app| {
+            use tauri::Manager;
+            let queue=queue::Queue::open(app.path().app_data_dir()?).map_err(std::io::Error::other)?;
+            app.manage(queue);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
