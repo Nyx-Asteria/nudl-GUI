@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+#[tauri::command]
+async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
+    nudl::catalog::load_catalog(region.as_deref()).await.map_err(|e| format!("{e:#}"))
+}
+
+fn main() {
+    rustls::crypto::ring::default_provider().install_default()
+        .expect("initialize TLS provider");
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![catalog])
+        .run(tauri::generate_context!())
+        .expect("run NUDL desktop");
+}

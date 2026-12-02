@@ -35,3 +35,6 @@ Added dedicated branch push/manual workflow for Linux, Windows, macOS ARM and In
 
 ## Cycle 6 — visual foundation
 Engine CI run 46959897899 confirmed queued, no results yet. Reviewed Comfort 2.0.0 AppTheme, KiaUi and ComfortTheme; Comfort license AGPL-3.0, NUDL GPL-3.0-only. Do not transplant AGPL implementation code; independently implement desktop components using visual palette values and layout conventions only, no OEM assets. Added static desktop shell and CSS with exact Kia night / Hyundai light / Hyundai dark palette values, 2px corners, diagonal background, persistent appearance and navigation, approved browser controls. Kia defaults to night on desktop (explicit design choice). No Tauri bridge yet; no fake catalog or downloads. Plain JS scaffold is temporary until typed frontend integration. Next wire Tauri and validate CI.
+
+## Cycle 7 — Tauri host
+Added separate desktop Cargo workspace, Tauri 2 host, build script, window config and typed catalog IPC command. Existing CLI workspace untouched. TLS provider initialized at startup; CSP restricts frontend resources. Bundling disabled until icons/installers are ready. Frontend still needs IPC wiring; desktop lockfile and native compilation pending. GPL/AGPL compatibility clarified: independently implemented visual design avoids importing AGPL code; keep GPL-3.0-only. No verified build yet.

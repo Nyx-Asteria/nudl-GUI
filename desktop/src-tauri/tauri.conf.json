@@ -1,0 +1,26 @@
+{
+  "productName": "NUDL GUI",
+  "version": "1.0.0",
+  "identifier": "io.github.nyxasteria.nudl",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "NUDL GUI",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 640,
+        "minHeight": 480
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}
