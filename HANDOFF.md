@@ -104,3 +104,6 @@ Based on user-provided international raw catalog, retain English/localized names
 
 ## Cycle 29 — grouped vehicle browser
 Browser uses backend years, groups eligible entries by brand and original vehicle model name, displays English label with localized fallback, searches all package names and technical identifiers, renders each package with metadata and separate enqueue action. Exact original selector retained. Platform code shown verbatim pending verified mapping. No historical versions inferred. Grouping may need refinement for localized variants; native/UI tests pending.
+
+## Cycle 30 — offline catalog fixtures
+Reinspected supplied ZIP: 1667 entries after excluding three duplicate US Raw files (232 rows). Added allowlist-based offline fixture generator, preserving empty vs unavailable catalogs, and small actual US K5 fixture with Rust year regression test. Full sanitized snapshot not committed yet; generator and tests not executed in CI. No download tokens, server URLs or authentication metadata in fixture output.
