@@ -41,3 +41,6 @@ Added separate desktop Cargo workspace, Tauri 2 host, build script, window confi
 
 ## Cycle 8 — live browser frontend
 Wired region selection and refresh to catalog IPC, dynamic year options, searchable cross-brand vehicle list, package version display, per-brand errors and stale request suppression. Unknown model years remain visible under year filtering pending real fixtures. Multiple version strings remain grouped in their original catalog record; no historical versions invented. Download button disabled until queue bridge exists. Keyboard navigation initial implementation; native build and live tests pending. User accepts GPL/AGPL additional obligations if later needed.
+
+## Cycle 9 — storage policy
+User selected Documents/NUDL-GUI default. Added native default_storage IPC using Tauri document directory and package path helper for region/brand/model/package with traversal and Windows reserved-name rejection tests. No directory creation until download. Custom root picker, persistent setting, stable package key and collision/symlink checks remain pending; helper not yet connected to downloads. Native build/tests pending.
