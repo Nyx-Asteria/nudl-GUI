@@ -1,0 +1,39 @@
+/* Desktop implementation of Comfort's visual palette; no Android code or assets. */
+:root {
+ color-scheme: dark;
+ --text:#eeeef2; --secondary:#b5b3c1; --line:#42414d;
+ --panel:#1c1c25; --selected:#383247; --accent:#ad9acb;
+ --start:#15171e; --end:#262331; --neutral:#454552;
+ --radius:2px;
+}
+:root[data-theme="hyundai_light"] {
+ color-scheme:light;
+ --text:#202830; --secondary:#4b5b68; --line:#b9c8d2;
+ --panel:#edf3f7; --selected:#d5e8f4; --accent:#006da3;
+ --start:#f6fafc; --end:#e2edf3; --neutral:#c3ced6;
+}
+:root[data-theme="hyundai_dark"] {
+ color-scheme:dark;
+ --text:#f0f5f7; --secondary:#b2c0ca; --line:#34434e;
+ --panel:#101b23; --selected:#143747; --accent:#35bce9;
+ --start:#070b0e; --end:#10232e; --neutral:#3c505d;
+}
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; background:linear-gradient(135deg,var(--start),var(--end)); color:var(--text); font:15px system-ui,sans-serif }
+button,input,select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px }
+button { cursor:pointer }
+button:disabled { cursor:default; opacity:.55 }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+header,footer { padding:16px 24px; border-bottom:1px solid var(--line) }
+footer { border-top:1px solid var(--line); border-bottom:0; color:var(--secondary) }
+.layout { display:grid; grid-template-columns:190px minmax(0,1fr); min-height:calc(100vh - 112px) }
+nav { background:var(--panel); border-right:1px solid var(--line); padding:16px 0 }
+nav button { display:block; width:100%; text-align:left; border:0; border-left:3px solid transparent; padding:16px 20px }
+nav button[aria-current="page"] { background:var(--selected); border-left-color:var(--accent) }
+main { padding:28px; max-width:1200px }
+h1 { font-size:26px; font-weight:500; margin:0 0 12px }
+.fields { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0 16px }
+label { display:grid; gap:8px; color:var(--secondary) }
+label input,label select { width:100%; color:var(--text) }
+.empty { border-top:1px solid var(--line); padding:24px 0; color:var(--secondary) }
+@media(max-width:650px) { .layout { grid-template-columns:120px minmax(0,1fr) } main { padding:16px } .fields { grid-template-columns:1fr } nav button { padding:12px 8px } }
