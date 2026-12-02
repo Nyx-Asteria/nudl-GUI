@@ -17,12 +17,14 @@ export function mountDownloads(content) {
        const item=make('section');item.className='firmware-item';
        item.append(make('strong',job.package.brand+' · '+job.package.name),make('p',job.package.versions.join(' · ')),make('p',job.status));
        if(job.status==='running'){
-         const p=job.progress,phase=p.phase||'Preparing';item.append(make('p',phase));
-         const bar=make('progress');bar.max=p.total||1;if(p.total)bar.value=Math.min(p.done,p.total);item.append(bar);
-         let rate=0;const now=performance.now(),prev=samples.get(job.id);
-         if(prev&&prev.phase===phase&&now>prev.time&&p.done>=prev.done)rate=(p.done-prev.done)*1000/(now-prev.time);
-         samples.set(job.id,{phase,time:now,done:p.done});
-         item.append(make('p',bytes(p.done)+(p.total?' / '+bytes(p.total):'')+(phase==='download'&&rate>0?' · '+bytes(rate)+'/s · ETA '+eta((p.total-p.done)/rate):'')));
+         const p=job.progress,now=performance.now(),prev=samples.get(job.id);
+         const rate=prev&&now>prev.time&&p.download.done>=prev.done?(p.download.done-prev.done)*1000/(now-prev.time):0;
+         samples.set(job.id,{time:now,done:p.download.done});
+         for(const [label,c] of [['Downloading',p.download],['Postprocessing',p.postprocess],...(p.verifying?[['Verifying',p.verify]]:[])]){
+           item.append(make('p',label));const bar=make('progress');bar.max=c.total||1;if(c.total)bar.value=Math.min(c.done,c.total);item.append(bar);
+           const speed=label==='Downloading'&&rate>0&&c.total>c.done?' · '+bytes(rate)+'/s · ETA '+eta((c.total-c.done)/rate):'';
+           item.append(make('p',bytes(c.done)+(c.total?' / '+bytes(c.total):'')+speed));
+         }
        }else samples.delete(job.id);
        if(job.error)item.append(make('p',job.error));
        if(job.status==='queued'){

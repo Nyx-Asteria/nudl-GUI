@@ -56,3 +56,6 @@ Added queue_start IPC, single active job claim, default storage reservation, ori
 
 ## Cycle 13 — download UI
 Added cumulative phase progress to queue state and Downloads page start/remove controls, one-second polling, phase progress, sampled download rate and ETA, error display. Polling stops when page unmounts. Manual start only; no automatic queue advancement, pause/resume, persistent state or verified native build yet. Progress event ordering needs audit against actual upstream worker (totals may precede another phase). Next prioritize CI results and persistent ownership before resume.
+
+## Cycle 14 — concurrent progress correctness
+Audited upstream download.rs: both totals are emitted before initial resumed byte deltas; download and postprocessing can overlap. Replaced single phase counter with independent download/postprocess/verify counters and separate bars; added interleaved-event regression test. CI still queued. Genesis black/copper-orange appearance requested for Comfort; proposed fourth shared theme for NUDL/Canvas during polish, not implemented here. Persistence/resume still pending; no runtime validation.

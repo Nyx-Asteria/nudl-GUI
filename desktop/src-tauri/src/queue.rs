@@ -129,28 +129,38 @@ async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Pa
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
+pub struct Counter { pub total: u64, pub done: u64 }
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct TransferProgress {
-    pub phase: &'static str,
-    pub total: u64,
-    pub done: u64,
+    pub download: Counter,
+    pub postprocess: Counter,
+    pub verify: Counter,
+    pub verifying: bool,
 }
 impl TransferProgress {
     fn apply(&mut self, event: nudl::service::Progress) {
         use nudl::service::Progress::*;
         match event {
-            DownloadTotal(n) => self.reset("download", n),
-            PostprocessTotal(n) => self.reset("postprocess", n),
-            VerifyTotal(n) => self.reset("verify", n),
-            DownloadDelta(n) => self.delta("download", n),
-            PostprocessDelta(n) => self.delta("postprocess", n),
-            VerifyDelta(n) => self.delta("verify", n),
+            DownloadTotal(n) => self.download.total=n,
+            PostprocessTotal(n) => self.postprocess.total=n,
+            VerifyTotal(n) => { self.verifying=true; self.verify.total=n; },
+            DownloadDelta(n) => self.download.done=self.download.done.saturating_add(n),
+            PostprocessDelta(n) => self.postprocess.done=self.postprocess.done.saturating_add(n),
+            VerifyDelta(n) => { self.verifying=true; self.verify.done=self.verify.done.saturating_add(n); },
         }
     }
-    fn reset(&mut self, phase: &'static str, total: u64) {
-        self.phase=phase; self.total=total; self.done=0;
-    }
-    fn delta(&mut self, phase: &'static str, n: u64) {
-        if self.phase != phase { self.reset(phase, 0); }
-        self.done=self.done.saturating_add(n);
+}
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+    #[test]
+    fn interleaved_events_preserve_totals_and_resume_bytes() {
+        use nudl::service::Progress::*;
+        let mut p=TransferProgress::default();
+        for e in [DownloadTotal(100),PostprocessTotal(200),DownloadDelta(40),PostprocessDelta(20),DownloadDelta(10),PostprocessDelta(30)] {p.apply(e);}
+        assert_eq!((p.download.total,p.download.done),(100,50));
+        assert_eq!((p.postprocess.total,p.postprocess.done),(200,50));
+        p.apply(VerifyTotal(200));p.apply(VerifyDelta(10));
+        assert!(p.verifying);assert_eq!(p.verify.done,10);
     }
 }
