@@ -86,3 +86,6 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .window-control.close:hover { background:#b32632; color:white }
 
 [hidden] { display:none !important }
+
+#drag-region { display:flex; align-items:center; gap:10px }
+.title-glyph { color:var(--accent); flex:none; pointer-events:none }

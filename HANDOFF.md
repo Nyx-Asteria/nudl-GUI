@@ -137,3 +137,6 @@ Footer has four allowlisted external resources via Rust opener plugin and open_r
 
 ## Cycle 40 — integrated polish candidate
 Added themed frameless draggable title bar with minimize/close via allowlisted Rust commands, preferred 1200×750 logical size capped to startup monitor work area, fixed resizing. Per-monitor relocation resizing and icon inside custom header still pending. Merged local completed firmware into Downloads, removed Library nav, added Verify and Media Tools navigation shortcuts, completion marker after download/postprocess, filtered incomplete Verify entries, verified-only media UI and backend check under ownership lock. Automatic verification remains in download engine; explicit Verify permits recheck. Legacy verified markers accepted. No CI dispatch; compile and physical regression required. Documentation and screenshot pass still pending.
+
+## Cycle 41 — themed title glyph
+Added inline folder-download SVG to draggable header, using active theme accent. Executable icon unchanged. User approved cleanup and finalization after testing. No manual CI dispatch; compilation and physical testing pending.
