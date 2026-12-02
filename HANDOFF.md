@@ -122,3 +122,6 @@ Both development workflows now manual dispatch only. Native workflow defaults to
 
 ## Cycle 35 — Windows icon
 Moved approved ICO into Tauri's default icons/icon.ico path using existing Git blob. Windows build requires manual dispatch. No automatic CI triggered.
+
+## Cycle 36 — Windows physical test and fixed navigation
+User screenshots confirm Windows app launches, US catalog returns 232 entries, 2022 K5 selection works, queue contains K5/EV6/Ioniq 6, live download and postprocess counters advance, and Kia/Genesis/Hyundai Light themes render. Download completion, verification, resume and media export not yet confirmed. Fixed viewport grid: header/footer remain stationary, navigation scrolls only independently if needed, main content owns its scroll. Removed stale backend-pending footer. No CI dispatch; validate layout in next batched Windows build.
