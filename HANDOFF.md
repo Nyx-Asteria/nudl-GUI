@@ -38,3 +38,6 @@ Engine CI run 46959897899 confirmed queued, no results yet. Reviewed Comfort 2.0
 
 ## Cycle 7 — Tauri host
 Added separate desktop Cargo workspace, Tauri 2 host, build script, window config and typed catalog IPC command. Existing CLI workspace untouched. TLS provider initialized at startup; CSP restricts frontend resources. Bundling disabled until icons/installers are ready. Frontend still needs IPC wiring; desktop lockfile and native compilation pending. GPL/AGPL compatibility clarified: independently implemented visual design avoids importing AGPL code; keep GPL-3.0-only. No verified build yet.
+
+## Cycle 8 — live browser frontend
+Wired region selection and refresh to catalog IPC, dynamic year options, searchable cross-brand vehicle list, package version display, per-brand errors and stale request suppression. Unknown model years remain visible under year filtering pending real fixtures. Multiple version strings remain grouped in their original catalog record; no historical versions invented. Download button disabled until queue bridge exists. Keyboard navigation initial implementation; native build and live tests pending. User accepts GPL/AGPL additional obligations if later needed.

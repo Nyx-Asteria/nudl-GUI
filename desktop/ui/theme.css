@@ -37,3 +37,9 @@ label { display:grid; gap:8px; color:var(--secondary) }
 label input,label select { width:100%; color:var(--text) }
 .empty { border-top:1px solid var(--line); padding:24px 0; color:var(--secondary) }
 @media(max-width:650px) { .layout { grid-template-columns:120px minmax(0,1fr) } main { padding:16px } .fields { grid-template-columns:1fr } nav button { padding:12px 8px } }
+
+.vehicle-options { max-height:260px; overflow:auto; border:1px solid var(--line); background:var(--panel) }
+.vehicle-options button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line) }
+.vehicle-options button:hover { background:var(--selected) }
+.firmware-item { padding:16px; border:1px solid var(--line); background:var(--panel); overflow-wrap:anywhere }
+.firmware-item button { display:block; margin-top:16px }

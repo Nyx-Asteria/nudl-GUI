@@ -1,3 +1,4 @@
+import { mountBrowser, invalidateBrowser } from './browser.js';
 const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
 const nav = document.querySelector('nav');
 const content = document.querySelector('#content');
@@ -6,19 +7,12 @@ let theme = localStorage.getItem('appearance');
 if (!themes.includes(theme)) theme = 'kia';
 document.documentElement.dataset.theme = theme;
 function show(page) {
+ invalidateBrowser();
  for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
  content.replaceChildren();
  const title = document.createElement('h1'); title.textContent = page === 'Browse' ? 'Firmware browser' : page; content.append(title);
  if (page === 'Browse') {
-   const fields = document.createElement('div'); fields.className='fields';
-   for (const [label, values] of [['Country / Region',['Automatic','BR','CA','EU','ID','IN','JP','KR','ME','NZ','RU','SG','TR','US']],['Model year',['All years']]]) {
-     const wrapper=document.createElement('label'); wrapper.textContent=label;
-     const select=document.createElement('select'); for(const value of values) select.add(new Option(value,value));
-     wrapper.append(select); fields.append(wrapper);
-   }
-   content.append(fields);
-   const label=document.createElement('label'); label.textContent='Vehicle';
-   const input=document.createElement('input'); input.placeholder='Search or select vehicle…'; input.disabled=true; label.append(input); content.append(label);
+   mountBrowser(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');
