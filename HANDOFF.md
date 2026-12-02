@@ -68,3 +68,6 @@ Queue JSON stored in OS app-data directory, exclusive instance lock, same-direct
 
 ## Cycle 17 — managed firmware library
 Confirmed branch HEAD before work; expected SHA update guards concurrent edits. Added fixed-depth managed library scan independent of queue, exact owner identity/path validation, prior-verification sidecar outside payload, invalidation before retry, and Library page. Previously verified is historical, not proof files remain unchanged; unmanaged folders excluded, standalone verify/import and USB export pending. Native build and runtime unverified. Next configurable storage and standalone verify.
+
+## Cycle 18 — offline managed verification
+Added library_verify IPC using existing NUDL verifier, managed identity validation, destination lock, historical marker invalidation/recreation and Tauri channel progress. Library and Verify pages expose verification actions. Verify page currently reuses managed library list; arbitrary external directories and picker pending. No native build or runtime verification yet. Next configurable storage and external verify picker.

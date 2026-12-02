@@ -47,3 +47,17 @@ pub async fn library_list(app:tauri::AppHandle)->Result<Vec<Entry>,String>{
     let root=app.path().document_dir().map_err(|e|e.to_string())?.join("NUDL-GUI");
     tauri::async_runtime::spawn_blocking(move||scan(&root)).await.map_err(|e|e.to_string())?
 }
+
+#[tauri::command]
+pub async fn library_verify(app:tauri::AppHandle, package:Package, progress:tauri::ipc::Channel<nudl::service::Progress>)->Result<(),String>{
+    use tauri::Manager;
+    let root=app.path().document_dir().map_err(|e|e.to_string())?.join("NUDL-GUI");
+    let version=package.versions.first().ok_or("Missing version")?;
+    let path=crate::storage::package_path(&root,&package.brand,&package.name,version)?;
+    let entries=scan(&root)?;
+    if !entries.iter().any(|e|e.path==path&&e.package==package){return Err("Package is not in the managed library".into());}
+    let _lock=crate::ownership::reserve(&root,&path,&package)?;
+    clear_verified(&path)?;
+    nudl::service::verify_firmware(&path,4,|event|{let _=progress.send(event);}).await.map_err(|e|format!("{e:#}"))?;
+    mark_verified(&path)
+}

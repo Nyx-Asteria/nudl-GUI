@@ -19,6 +19,8 @@ function show(page) {
    mountDownloads(content); return;
  } else if (page === 'Library') {
    mountLibrary(content); return;
+ } else if (page === 'Verify') {
+   mountLibrary(content,true); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');

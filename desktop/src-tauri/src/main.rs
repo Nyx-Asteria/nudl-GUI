@@ -21,7 +21,7 @@ fn main() {
             app.manage(queue);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list])
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list, library::library_verify])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
