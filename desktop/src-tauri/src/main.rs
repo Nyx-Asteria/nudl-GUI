@@ -3,6 +3,7 @@
 
 mod storage;
 mod queue;
+mod ownership;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {

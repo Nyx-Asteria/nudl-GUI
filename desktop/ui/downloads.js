@@ -27,8 +27,8 @@ export function mountDownloads(content) {
          }
        }else samples.delete(job.id);
        if(job.error)item.append(make('p',job.error));
-       if(job.status==='queued'){
-         const start=make('button','Start download');start.disabled=active;
+       if(job.status==='queued'||job.status==='failed'){
+         const start=make('button',job.status==='failed'?'Retry / resume':'Start download');start.disabled=active;
          start.onclick=async()=>{start.disabled=true;try{await invoke('queue_start',{id:job.id})}catch(e){status.textContent=String(e)}finally{refresh()}};item.append(start);
        }
        if(job.status!=='running'){

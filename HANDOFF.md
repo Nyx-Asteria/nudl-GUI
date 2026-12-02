@@ -59,3 +59,6 @@ Added cumulative phase progress to queue state and Downloads page start/remove c
 
 ## Cycle 14 — concurrent progress correctness
 Audited upstream download.rs: both totals are emitted before initial resumed byte deltas; download and postprocessing can overlap. Replaced single phase counter with independent download/postprocess/verify counters and separate bars; added interleaved-event regression test. CI still queued. Genesis black/copper-orange appearance requested for Comfort; proposed fourth shared theme for NUDL/Canvas during polish, not implemented here. Persistence/resume still pending; no runtime validation.
+
+## Cycle 15 — destination ownership and retry
+Added persistent exact-package ownership sidecar and advisory per-destination lock outside firmware directory. Existing directories accepted only for identical package identity; failed jobs can retry with counters reset. Original NUDL partial files retained. Queue itself remains in memory; after restart reselect same package to resume. Crash between sidecar creation and directory creation fails closed and needs recovery UI. Symlink checks are not race-proof against hostile local modifications. Native build and actual resume unverified; fs2 and serde_json added. Next persistent queue and tests.

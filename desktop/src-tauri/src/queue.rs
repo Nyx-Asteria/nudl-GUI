@@ -73,8 +73,10 @@ impl Queue {
     fn claim(&self, id: u64) -> Result<Package, String> {
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
         if q.jobs.iter().any(|j| j.status == Status::Running) { return Err("Another package is active".into()); }
-        let job = q.jobs.iter_mut().find(|j| j.id == id && j.status == Status::Queued).ok_or("Job is not queued")?;
+        let job = q.jobs.iter_mut().find(|j| j.id == id && matches!(j.status, Status::Queued | Status::Failed)).ok_or("Job is not queued")?;
         job.status = Status::Running;
+        job.progress = TransferProgress::default();
+        job.error = None;
         Ok(job.package.clone())
     }
     fn progress(&self, id: u64, event: nudl::service::Progress) {
@@ -113,14 +115,7 @@ async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Pa
     // Until multi-version naming is validated, use the first reported version.
     let version = package.versions.first().ok_or("Missing version")?;
     let path = crate::storage::package_path(&root, &package.brand, &package.name, version)?;
-    // Initial transfer implementation never adopts an existing directory.
-    // Resume and ownership metadata are a separate release gate.
-    let parent = path.parent().ok_or("Missing parent")?;
-    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let canonical_root = root.canonicalize().map_err(|e| e.to_string())?;
-    let canonical_parent = parent.canonicalize().map_err(|e| e.to_string())?;
-    if !canonical_parent.starts_with(&canonical_root) { return Err("Destination escapes storage root".into()); }
-    std::fs::create_dir(&path).map_err(|e| format!("Cannot reserve new package directory: {e}"))?;
+    let _ownership = crate::ownership::reserve(&root, &path, &package)?;
     let request = DownloadRequest { brand, region:package.region, model_id:package.model_id,
         name:package.name, versions:package.versions, concurrency:4, retries:3, keep_raw:false };
     download_firmware(&request, &path, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
