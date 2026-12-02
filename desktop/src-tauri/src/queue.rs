@@ -12,13 +12,13 @@ pub struct Package {
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum Status { Queued, Running, Completed, Failed }
+pub enum Status { Queued, Running, Completed, Failed, Paused }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Job { #[serde(default)] pub root: Option<PathBuf>, pub id: u64, pub package: Package, pub status: Status, pub progress: TransferProgress, pub error: Option<String> }
 #[derive(Clone, Default, Deserialize, Serialize)]
 struct Inner { next_id: u64, jobs: Vec<Job> }
 #[derive(Default)]
-pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool, std::sync::Mutex<bool>);
+pub struct Queue(Mutex<Inner>, Option<PathBuf>, Option<std::fs::File>, std::sync::atomic::AtomicBool, std::sync::Mutex<bool>, std::sync::atomic::AtomicBool);
 impl Queue {
     fn add(&self, package: Package, root: PathBuf) -> Result<Job, String> {
         if package.versions.is_empty() || package.name.is_empty() || package.region.is_empty() || package.model_id.is_empty() {
@@ -28,7 +28,7 @@ impl Queue {
             return Err("Unknown brand".into());
         }
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
-        if q.jobs.iter().any(|j| j.package == package && matches!(j.status, Status::Queued | Status::Running)) {
+        if q.jobs.iter().any(|j| j.package == package && matches!(j.status, Status::Queued | Status::Running | Status::Paused)) {
             return Err("Firmware already queued".into());
         }
         let before=q.clone();
@@ -78,7 +78,7 @@ impl Queue {
         let mut q = self.0.lock().map_err(|_| "Queue unavailable")?;
         if q.jobs.iter().any(|j| j.status == Status::Running) { return Err("Another package is active".into()); }
         let before=q.clone();
-        let job = q.jobs.iter_mut().find(|j| j.id == id && matches!(j.status, Status::Queued | Status::Failed)).ok_or("Job is not queued")?;
+        let job = q.jobs.iter_mut().find(|j| j.id == id && matches!(j.status, Status::Queued | Status::Failed | Status::Paused)).ok_or("Job is not queued")?;
         let root=job.root.clone().ok_or("Legacy job has no storage binding; remove and requeue using its original storage location")?;
         job.status = Status::Running;
         job.progress = TransferProgress::default();
@@ -92,11 +92,11 @@ impl Queue {
             if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) { job.progress.apply(event); }
         }
     }
-    fn finish(&self, id: u64, result: Result<(), String>) -> Result<(), String> {
+    fn finish(&self, id: u64, result: Result<(), String>, paused:bool) -> Result<(), String> {
         if let Ok(mut q) = self.0.lock() {
             if let Some(job) = q.jobs.iter_mut().find(|j| j.id == id) {
-                job.status = if result.is_ok() { Status::Completed } else { Status::Failed };
-                job.error = result.err();
+                job.status = if paused { Status::Paused } else if result.is_ok() { Status::Completed } else { Status::Failed };
+                job.error = if paused {None} else {result.err()};
             }
             self.save(&q)?;
             Ok(())
@@ -111,12 +111,14 @@ pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
     let _runner=queue.runner()?;
     let (package,root) = queue.claim(id)?;
     let result = run_package(&queue, id, package, root).await;
-    queue.finish(id, result.clone())?;
+    let paused=matches!(&result,Ok(false));
+    let result=result.map(|_|());
+    queue.finish(id, result.clone(),paused)?;
     result
 }
 
-async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> Result<(), String> {
-    use nudl::{cli::Brand, service::{DownloadRequest, download_firmware, verify_firmware}};
+async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> Result<bool, String> {
+    use nudl::{cli::Brand, service::{DownloadRequest, download_firmware_controlled, verify_firmware}};
     let brand = match package.brand.as_str() {
         "Kia" => Brand::Kia, "Hyundai" => Brand::Hyundai, "Genesis" => Brand::Genesis,
         _ => return Err("Unknown brand".into()),
@@ -128,10 +130,14 @@ async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> 
     crate::library::clear_verified(&path)?;
     let request = DownloadRequest { brand, region:package.region, model_id:package.model_id,
         name:package.name, versions:package.versions, concurrency:4, retries:3, keep_raw:false };
-    download_firmware(&request, &path, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
+    match download_firmware_controlled(&request, &path, &queue.5, |event| queue.progress(id,event)).await {
+        Ok(())=>{},
+        Err(e) if queue.5.load(std::sync::atomic::Ordering::Acquire) && e.downcast_ref::<std::io::Error>().is_some_and(|e|e.kind()==std::io::ErrorKind::Interrupted)=>return Ok(false),
+        Err(e)=>return Err(format!("{e:#}")),
+    }
     verify_firmware(&path, 4, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
     crate::library::mark_verified(&path)?;
-    Ok(())
+    Ok(true)
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -188,7 +194,7 @@ impl Queue {
                 job.error=Some("Interrupted by application exit. Retry to resume.".into());
             }
         }
-        let queue=Self(Mutex::new(inner),Some(path),Some(lock),std::sync::atomic::AtomicBool::new(false),std::sync::Mutex::new(false));
+        let queue=Self(Mutex::new(inner),Some(path),Some(lock),std::sync::atomic::AtomicBool::new(false),std::sync::Mutex::new(false),std::sync::atomic::AtomicBool::new(false));
         {let state=queue.0.lock().map_err(|_|"Queue unavailable")?;queue.save(&state)?;}
         Ok(queue)
     }
@@ -205,13 +211,14 @@ impl Queue {
 
 struct Runner<'a>(&'a Queue);
 impl Drop for Runner<'_>{
-    fn drop(&mut self){if let Ok(mut stop)=self.0.4.lock(){*stop=false;self.0.3.store(false,std::sync::atomic::Ordering::Release);}}
+    fn drop(&mut self){if let Ok(mut stop)=self.0.4.lock(){*stop=false;self.0.5.store(false,std::sync::atomic::Ordering::Release);self.0.3.store(false,std::sync::atomic::Ordering::Release);}}
 }
 impl Queue {
     fn runner(&self)->Result<Runner<'_>,String>{
         let mut stop=self.4.lock().map_err(|_|"Queue control unavailable")?;
         self.3.compare_exchange(false,true,std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).map_err(|_|"Queue already running")?;
         *stop=false;
+        self.5.store(false,std::sync::atomic::Ordering::Release);
         Ok(Runner(self))
     }
 }
@@ -240,7 +247,8 @@ pub async fn queue_run(app:tauri::AppHandle)->Result<(),String>{
             }
         };
         let result=run_package(&queue,id,package,root).await;
-        queue.finish(id,result)?;
+        let paused=matches!(&result,Ok(false));
+        queue.finish(id,result.map(|_|()),paused)?;
     }
     Ok(())
 }
@@ -266,4 +274,18 @@ pub fn queue_stop_after_current(queue:tauri::State<'_,Queue>)->Result<(),String>
 #[tauri::command]
 pub fn queue_stop_pending(queue:tauri::State<'_,Queue>)->Result<bool,String>{
     Ok(*queue.4.lock().map_err(|_|"Queue control unavailable")?)
+}
+
+#[tauri::command]
+pub fn queue_pause(queue:tauri::State<'_,Queue>)->Result<(),String>{
+    let mut stop=queue.4.lock().map_err(|_|"Queue control unavailable")?;
+    if queue.3.load(std::sync::atomic::Ordering::Acquire){
+        *stop=true;
+        queue.5.store(true,std::sync::atomic::Ordering::Release);
+    }
+    Ok(())
+}
+#[tauri::command]
+pub fn queue_pause_pending(queue:tauri::State<'_,Queue>)->bool{
+    queue.5.load(std::sync::atomic::Ordering::Acquire)
 }

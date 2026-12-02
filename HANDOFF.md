@@ -92,3 +92,6 @@ Added stop-after-current control synchronized with next-job claim and runner acq
 
 ## Cycle 25 — cooperative downloader groundwork
 Added controlled downloader entrypoint accepting atomic stop flag. Stop prevents new download/postprocess scheduling and drains existing JoinSet tasks before returning Interrupted. First task error also drains other tasks rather than aborting their futures. Existing CLI entrypoint uses unset flag. Service exposes controlled variant; GUI pause wiring and status transition still pending. Active tasks may take substantial time; no immediate abort. Native compile and regression validation outstanding.
+
+## Cycle 26 — GUI cooperative pause
+Added persisted Paused status, controlled service invocation, pause flag and queue-stop coupling, pending UI and explicit Resume. Pause only presented during download; verification already underway finishes normally. Genuine errors remain failed except Interrupted with pause flag. Active workers drain before Paused; may take time. Resume re-resolves live catalog and uses pinned root. Native build and real pause/resume testing outstanding.
