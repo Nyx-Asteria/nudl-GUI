@@ -78,3 +78,11 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .footer-help { margin-left:auto }
 .footer-link { background:none; border:0; padding:0; color:var(--accent); font:inherit; text-decoration:underline; text-underline-offset:3px }
 #footer-status:empty { display:none }
+
+.titlebar { display:flex; align-items:stretch; padding:0; min-height:44px; user-select:none; background:var(--panel) }
+#drag-region { flex:1; padding:12px 20px; cursor:default }
+.window-control { width:48px; border:0; border-radius:0; padding:0; font-size:22px }
+.window-control:hover { background:var(--selected) }
+.window-control.close:hover { background:#b32632; color:white }
+
+[hidden] { display:none !important }

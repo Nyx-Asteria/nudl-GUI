@@ -1,4 +1,4 @@
-export function mountDownloads(content) {
+export function mountDownloads(content,show) {
  const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
  const list=make('div'), status=make('p');status.setAttribute('role','status');content.append(status,list);
  const invoke=window.__TAURI__?.core?.invoke;
@@ -9,7 +9,7 @@ export function mountDownloads(content) {
  stop.onclick=async()=>{stop.disabled=true;try{await invoke('queue_stop_after_current');refresh()}catch(e){status.textContent=String(e)}};
  const pause=make('button','Pause active download');pause.disabled=true;
  pause.onclick=async()=>{pause.disabled=true;try{await invoke('queue_pause');refresh()}catch(e){status.textContent=String(e)}};
- const samples=new Map();let busy=false;let timer;
+ const archive=make('section');content.append(archive);const samples=new Map();let busy=false;let timer;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
  const eta=n=>Number.isFinite(n)?Math.ceil(n/60)+' min':'—';
  async function refresh(){
@@ -46,8 +46,10 @@ export function mountDownloads(content) {
        if(job.status!=='running'){
          const remove=make('button','Remove from queue');remove.onclick=async()=>{try{await invoke('queue_remove',{id:job.id});refresh()}catch(e){status.textContent=String(e)}};actions.append(remove);
        }
+       if(job.status==='completed'){const verify=make('button','Verify firmware');verify.onclick=()=>show('Verify');actions.append(verify)}
        item.append(actions);list.append(item);
      }
+     const entries=await invoke('library_list');if(!content.contains(list))return;archive.replaceChildren(make('h2','Local firmware'));for(const e of entries.filter(e=>e.complete&&!jobs.some(j=>j.status==='completed'&&JSON.stringify(j.package)===JSON.stringify(e.package)))){const item=make('section');item.className='firmware-item';item.append(make('strong',e.package.name),make('p',e.package.versions.join(' · ')),make('p',e.verified?'Verified':'Ready to verify'),make('p',e.path));const verify=make('button','Verify firmware');verify.onclick=()=>show('Verify');item.append(verify);archive.append(item)}
    }catch(e){status.textContent=String(e)}finally{busy=false}
  }
  timer=setInterval(refresh,1000);refresh();

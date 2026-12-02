@@ -35,6 +35,7 @@ pub async fn usb_export(app:tauri::AppHandle,package:Package,destination:String,
     let root=crate::storage::root(&app);
     let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package).ok_or("Unknown managed package")?;
     let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
+    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.verified){return Err("Verify firmware successfully before exporting".into());}
     let dest=PathBuf::from(destination);
     if !dest.is_absolute()||!dest.is_dir(){return Err("Choose an existing empty destination folder".into());}
     let dest=dest.canonicalize().map_err(|e|e.to_string())?;

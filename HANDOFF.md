@@ -134,3 +134,6 @@ Replaced development footer with Credits · chenxiaolong for NUDL · Nyx Asteria
 
 ## Cycle 39 — clickable credits and help
 Footer has four allowlisted external resources via Rust opener plugin and open_resource command; no arbitrary URL accepted. Added preliminary docs/README.md and docs/TUTORIAL.md on 1.0.0 so links have real destinations. Final screenshots, comprehensive documentation, cross-platform opener validation and dependency build pending. No CI dispatch.
+
+## Cycle 40 — integrated polish candidate
+Added themed frameless draggable title bar with minimize/close via allowlisted Rust commands, preferred 1200×750 logical size capped to startup monitor work area, fixed resizing. Per-monitor relocation resizing and icon inside custom header still pending. Merged local completed firmware into Downloads, removed Library nav, added Verify and Media Tools navigation shortcuts, completion marker after download/postprocess, filtered incomplete Verify entries, verified-only media UI and backend check under ownership lock. Automatic verification remains in download engine; explicit Verify permits recheck. Legacy verified markers accepted. No CI dispatch; compile and physical regression required. Documentation and screenshot pass still pending.

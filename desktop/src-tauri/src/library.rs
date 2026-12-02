@@ -3,11 +3,15 @@ use std::{fs, path::{Path,PathBuf}};
 use serde::Serialize;
 use crate::queue::Package;
 #[derive(Serialize)]
-pub struct Entry { pub media_type:Option<String>, pub package:Package, pub path:PathBuf, pub verified:bool }
+pub struct Entry { pub media_type:Option<String>, pub package:Package, pub path:PathBuf, pub verified:bool, pub complete:bool }
 fn marker(path:&Path)->Result<PathBuf,String>{
     let name=path.file_name().and_then(|n|n.to_str()).ok_or("Invalid package name")?;
     Ok(path.with_file_name(format!(".{name}.nudl-verified")))
 }
+fn complete_marker(path:&Path)->PathBuf { path.with_file_name(format!(".{}.nudl-complete",path.file_name().unwrap_or_default().to_string_lossy())) }
+fn is_complete(path:&Path)->bool { fs::symlink_metadata(complete_marker(path)).map(|m|m.is_file()).unwrap_or(false) }
+pub fn mark_complete(path:&Path)->Result<(),String>{fs::File::create(complete_marker(path)).and_then(|f|f.sync_all()).map_err(|e|e.to_string())}
+pub fn clear_complete(path:&Path)->Result<(),String>{match fs::remove_file(complete_marker(path)){Ok(())=>Ok(()),Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(()),Err(e)=>Err(e.to_string())}}
 pub fn clear_verified(path:&Path)->Result<(),String>{
     match fs::remove_file(marker(path)?) {Ok(())=>Ok(()),Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(()),Err(e)=>Err(e.to_string())}
 }
@@ -38,7 +42,8 @@ pub(crate) fn scan(root:&Path)->Result<Vec<Entry>,String>{
         if crate::storage::package_path(root,&package.brand,&package.name,version).ok().as_ref()!=Some(&path){continue;}
         let verified=fs::symlink_metadata(marker(&path)?).map(|m|m.is_file()).unwrap_or(false);
         let media_type=read_media(&path);
-        out.push(Entry{package,path,verified,media_type});
+        let complete=verified||is_complete(&path);
+        out.push(Entry{package,path,verified,media_type,complete});
     }}}
     out.sort_by(|a,b|a.path.cmp(&b.path));Ok(out)
 }
@@ -56,7 +61,7 @@ pub async fn library_verify(app:tauri::AppHandle, package:Package, progress:taur
     let version=package.versions.first().ok_or("Missing version")?;
     let path=crate::storage::package_path(&root,&package.brand,&package.name,version)?;
     let entries=scan(&root)?;
-    if !entries.iter().any(|e|e.path==path&&e.package==package){return Err("Package is not in the managed library".into());}
+    if !entries.iter().any(|e|e.path==path&&e.package==package&&e.complete){return Err("Package is not in the managed library".into());}
     let _lock=crate::ownership::reserve(&root,&path,&package)?;
     clear_verified(&path)?;
     nudl::service::verify_firmware(&path,4,|event|{let _=progress.send(event);}).await.map_err(|e|format!("{e:#}"))?;
