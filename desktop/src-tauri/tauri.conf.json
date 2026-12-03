@@ -10,10 +10,12 @@
     "windows": [
       {
         "title": "NUDL GUI",
-        "width": 1100,
-        "height": 720,
-        "minWidth": 640,
-        "minHeight": 480
+        "width": 1200,
+        "height": 750,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "center": true
       }
     ],
     "security": {

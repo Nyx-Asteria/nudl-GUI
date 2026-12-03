@@ -2,27 +2,31 @@ import { mountUsb } from './usb.js';
 import { mountExternalVerify } from './external.js';
 import { mountLibrary } from './library.js';
 import { mountDownloads } from './downloads.js';
-import { mountBrowser, invalidateBrowser } from './browser.js';
-const pages = ['Browse','Downloads','Library','Verify','Media Tools','Settings'];
+import { mountBrowser } from './browser.js';
+const pages = ['Browse','Downloads','Verify','Media Tools','Settings'];
 const nav = document.querySelector('nav');
 const content = document.querySelector('#content');
 const themes = ['kia','hyundai_light','hyundai_dark','genesis'];
 let theme = localStorage.getItem('appearance');
 if (!themes.includes(theme)) theme = 'kia';
 document.documentElement.dataset.theme = theme;
+let browseView=null;let currentPage=null;let browseScroll=0;
 function show(page) {
- invalidateBrowser();
+ if(currentPage===page)return;
+ if(currentPage==='Browse'){browseScroll=content.scrollTop;browseView=document.createDocumentFragment();while(content.firstChild)browseView.append(content.firstChild)}
+ currentPage=page;
  for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
- content.replaceChildren();
+ content.replaceChildren();content.scrollTop=0;
+ if(page==='Browse'&&browseView){content.append(browseView);browseView=null;content.scrollTop=browseScroll;return}
  const title = document.createElement('h1'); title.textContent = page === 'Browse' ? 'Firmware browser' : page; content.append(title);
  if (page === 'Browse') {
    mountBrowser(content); return;
  } else if (page === 'Downloads') {
-   mountDownloads(content); return;
+   mountDownloads(content,show); return;
  } else if (page === 'Library') {
    mountLibrary(content); return;
  } else if (page === 'Verify') {
-   mountExternalVerify(content); mountLibrary(content,true); return;
+   mountExternalVerify(content); mountLibrary(content,true,show); return;
  } else if (page === 'Media Tools') {
    mountUsb(content); return;
  } else if (page === 'Settings') {
@@ -42,9 +46,15 @@ function show(page) {
    const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Queued downloads retain their original storage location.'}catch(e){status.textContent=String(e)}};
    save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
    const browse=document.createElement('button');browse.textContent='Browse…';browse.onclick=async()=>{try{const selected=await invoke('choose_folder');if(selected!==null)path.value=selected}catch(e){status.textContent=String(e)}};
-   section.append(heading,path,browse,save,reset,status);return;
+   path.className='storage-path';const actions=document.createElement('div');actions.className='actions';actions.append(browse,save,reset);section.append(heading,path,actions,status);return;
  }
  const empty=document.createElement('p'); empty.className='empty'; empty.textContent='Backend connection pending. No live data loaded.'; content.append(empty);
 }
 for(const page of pages){const button=document.createElement('button');button.textContent=page;button.onclick=()=>show(page);nav.append(button)}
 show('Browse');
+
+for(const link of document.querySelectorAll('[data-resource]'))link.onclick=async()=>{const status=document.querySelector('#footer-status');try{await window.__TAURI__.core.invoke('open_resource',{resource:link.dataset.resource});status.textContent=''}catch(e){status.textContent=String(e)}};
+
+const windowAction=action=>window.__TAURI__.core.invoke('window_action',{action}).catch(e=>{document.querySelector('#footer-status').textContent=String(e)});
+for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>windowAction(button.dataset.window);
+document.querySelector('#drag-region').onmousedown=e=>{if(e.button===0)windowAction('drag')};

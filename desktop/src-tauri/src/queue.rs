@@ -130,6 +130,7 @@ async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> 
     let media=queue.list()?.into_iter().find(|j|j.id==id).and_then(|j|j.media_type);
     if let Some(media)=media {crate::library::save_media(&path,&media)?;}
     crate::library::clear_verified(&path)?;
+    crate::library::clear_complete(&path)?;
     let request = DownloadRequest { brand, region:package.region, model_id:package.model_id,
         name:package.name, versions:package.versions, concurrency:4, retries:3, keep_raw:false };
     match download_firmware_controlled(&request, &path, &queue.5, |event| queue.progress(id,event)).await {
@@ -137,6 +138,7 @@ async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> 
         Err(e) if queue.5.load(std::sync::atomic::Ordering::Acquire) && e.downcast_ref::<std::io::Error>().is_some_and(|e|e.kind()==std::io::ErrorKind::Interrupted)=>return Ok(false),
         Err(e)=>return Err(format!("{e:#}")),
     }
+    crate::library::mark_complete(&path)?;
     verify_firmware(&path, 4, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
     crate::library::mark_verified(&path)?;
     Ok(true)

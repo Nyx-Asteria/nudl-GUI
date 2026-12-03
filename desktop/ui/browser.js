@@ -5,10 +5,10 @@ export function mountBrowser(content) {
  const make=(tag,text)=>{const e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e};
  const fields=make('div'); fields.className='fields';
  const region=make('select'),year=make('select');
- for(const [code,name] of [['','Automatic'],['US','United States'],['CA','Canada'],['EU','Europe'],['BR','Brazil'],['ID','Indonesia'],['IN','India'],['JP','Japan'],['KR','South Korea'],['ME','Middle East'],['NZ','New Zealand'],['RU','Russia'],['SG','Singapore'],['TR','Türkiye']])region.add(new Option(name,code));
+ for(const [code,name] of [['','Select country / region…'],['US','United States'],['CA','Canada'],['EU','Europe'],['BR','Brazil'],['ID','Indonesia'],['IN','India'],['JP','Japan'],['KR','South Korea'],['ME','Middle East'],['NZ','New Zealand'],['RU','Russia'],['SG','Singapore'],['TR','Türkiye']])region.add(new Option(name,code));
  year.add(new Option('All years',''));
  for(const [name,control] of [['Country / Region',region],['Model year',year]]){const label=make('label',name);label.append(control);fields.append(label)}
- const label=make('label','Vehicle'), search=make('input');search.placeholder='Search or select vehicle…';search.autocomplete='off';search.setAttribute('aria-label','Search vehicles');label.append(search);
+ const label=make('label','Vehicle'), search=make('input');search.placeholder='Search or select vehicle…';search.autocomplete='off';search.setAttribute('aria-label','Search vehicles');const combo=make('div');combo.className='vehicle-combo';const arrow=make('button','▾');arrow.type='button';arrow.setAttribute('aria-label','Show vehicles');combo.append(search,arrow);label.append(combo);
  const choices=make('div');choices.className='vehicle-options';choices.hidden=true;
  const status=make('p');status.setAttribute('role','status');const results=make('section');const refresh=make('button','Refresh catalog');
  content.append(fields,label,choices,refresh,status,results);
@@ -17,9 +17,9 @@ export function mountBrowser(content) {
  const vehicleName=car=>car.vehicle_english?.trim()||car.model?.trim()||car.name;
  const eligible=car=>!year.value||!years(car).length||years(car).includes(year.value);
  function clear(){selected=null;results.replaceChildren()}
- function renderChoices(){
+ function renderChoices(all=false){
    choices.replaceChildren();
-   const words=search.value.toLowerCase().trim().split(/\s+/);
+   const words=(all?'':search.value).toLowerCase().trim().split(/\s+/);
    const grouped=new Map();
    for(const car of cars.filter(eligible)){
      const name=vehicleName(car),key=JSON.stringify([car.brand,car.model?.trim()||name]);
@@ -55,10 +55,11 @@ export function mountBrowser(content) {
  }
  async function load(){
    const ticket=++generation;cars=[];clear();search.value='';search.disabled=true;year.disabled=true;choices.hidden=true;status.textContent='Loading catalog…';
+   if(!region.value){status.textContent='Select a country or region to load firmware.';return}
    try{
      const invoke=window.__TAURI__?.core?.invoke;
      if(!invoke)throw new Error('Open the native desktop application to load firmware.');
-     const groups=await invoke('catalog',{region:region.value||null});
+     const groups=await invoke('catalog',{region:region.value});
      if(ticket!==generation)return;
      cars=groups.flatMap(g=>g.vehicles.map(c=>({...c,brand:g.brand,region:g.region})));
      const failures=groups.filter(g=>g.error).map(g=>g.brand+': '+g.error);
@@ -69,8 +70,8 @@ export function mountBrowser(content) {
    finally{if(ticket===generation){search.disabled=!cars.length;year.disabled=!cars.length}}
  }
  region.onchange=load;refresh.onclick=load;year.onchange=()=>{clear();search.value='';renderChoices()};
- search.onfocus=renderChoices;search.oninput=()=>{clear();renderChoices()};
+ arrow.onclick=()=>{if(search.disabled)return;if(!choices.hidden){choices.hidden=true;return}renderChoices(true)};search.onfocus=()=>renderChoices(!!selected);search.oninput=()=>{clear();renderChoices()};
  search.onkeydown=e=>{if(e.key==='Escape')choices.hidden=true;if(e.key==='ArrowDown'){e.preventDefault();choices.querySelector('button')?.focus()}};
- choices.onkeydown=e=>{if(e.key==='Escape'){choices.hidden=true;search.focus()}if(e.key==='ArrowDown')e.target.nextElementSibling?.focus();if(e.key==='ArrowUp')e.target.previousElementSibling?.focus()};
+ choices.onkeydown=e=>{if(e.key==='Escape'){search.focus();choices.hidden=true}if(e.key==='ArrowDown')e.target.nextElementSibling?.focus();if(e.key==='ArrowUp')e.target.previousElementSibling?.focus()};
  load();
 }
