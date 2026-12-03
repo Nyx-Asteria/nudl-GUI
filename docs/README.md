@@ -60,7 +60,8 @@ In **Settings → Application appearance**, choose a theme. It takes effect imme
 | Verification failed | Don’t install. Check the error, fix missing or damaged files or retry the managed download, then verify again. |
 | A package is missing from Media Tools | Finish the managed download and reopen Media Tools. Optical media is unsupported. A folder verified externally doesn’t become a managed package. |
 | The USB drive or card is missing | Confirm it has a drive letter and appears in Windows, then select **Refresh drives**. The tool only lists eligible removable volumes. |
-| Formatting requires administrator permissions | For error code 1, approve the Windows administrator prompt on retry. If permissions are managed by your organization, contact its administrator. Recheck the exact target volume before confirming again. |
+| Formatting requires administrator permissions or the UAC prompt was declined | Error code 4 may appear when the elevated formatter cannot launch, including when you decline UAC. Select **Refresh drives**, reselect the intended drive, and approve the Windows administrator prompt when retrying. If permissions are managed by your organization, contact its administrator. | 
+| Media preparation failed or the drive selector is empty after a failure | Read and resolve the error, then select **Refresh drives**. Reselect the intended drive, check its identity and filesystem, and confirm the erase warning again. Do not use incomplete media. |
 | The location still looks unchanged | Restart after **Save location**. Existing jobs and files stay where they were. |
 
 [Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues) with your NUDL GUI build, Windows version, screen, and reproducible steps. Remove usernames, private paths, VINs and credentials from screenshots or logs.
