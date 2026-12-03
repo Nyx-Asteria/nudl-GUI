@@ -47,7 +47,18 @@ U.S. examples: [Hyundai](https://update.hyundai.com/US/EN/home) · [Kia](https:/
 3. Choose **Prepare USB drive** or **Prepare SD card**, then confirm with **Format and prepare** only after verifying the target.
 4. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
 
-The Media Tools screen is still being updated, so this section is text-only for now.
+![Media Tools with a verified package, removable drive, filesystem and erase warning](images/media-select.webp)
+
+*Drive selection before formatting. Your drive letter, size and filesystem may differ.*
+
+<details>
+<summary>What copying looks like</summary>
+
+![Media Tools status and progress bar while firmware is copying](images/media-copy.webp)
+
+Copying is still in progress. Wait for destination verification and **Preparation complete** before ejecting.
+
+</details>
 
 ## 5. Follow the manufacturer’s in-vehicle instructions
 
