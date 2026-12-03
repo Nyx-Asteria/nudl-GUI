@@ -1,47 +1,42 @@
-<p align="center"><img src="docs/images/banner.svg" alt="NUDL GUI — Navigation updates, without the command line" width="960"></p>
+<p align="center"><img src="docs/images/banner.svg" width="1080" alt="NUDL GUI for Hyundai, Kia, and Genesis."></p>
 
-<p align="center"><a href="https://github.com/Nyx-Asteria/nudl-GUI/releases">Downloads</a> · <a href="docs/TUTORIAL.md">Getting started</a> · <a href="docs/README.md">Documentation</a> · <a href="docs/BUILDING.md">Build from source</a></p>
+<p align="center">
+  <a href="docs/TUTORIAL.md"><strong>Start here</strong></a> ·
+  <a href="docs/README.md">User guide</a> ·
+  <a href="docs/BUILDING.md">Build from source</a> ·
+  <a href="https://github.com/Nyx-Asteria/nudl-GUI/releases">Releases</a>
+</p>
 
-## Your firmware. Your desktop.
+**NUDL GUI is an unofficial Windows app for finding, downloading, and checking Hyundai, Kia, and Genesis infotainment firmware.** It uses the original [NUDL engine](https://github.com/chenxiaolong/nudl) inside a desktop interface. No separate NUDL installation or terminal is needed to run the packaged app.
 
-NUDL GUI is an unofficial desktop frontend for [NUDL](https://github.com/chenxiaolong/nudl), the Navigation Update Downloader by chenxiaolong. Browse publicly available Hyundai, Kia and Genesis infotainment firmware, manage downloads, verify files and prepare installation media in one application.
+<p align="center"><img src="docs/images/browse.webp" width="1040" alt="NUDL GUI’s firmware browser with country, model-year, and vehicle controls and a matching firmware package card."></p>
 
-### Everything in one place
+## From catalog to update media
 
-| Browse | Downloads | Verify | Media Tools |
-| --- | --- | --- | --- |
-| Search by market, year and vehicle | Queue, pause and resume transfers | Check managed or external firmware | Format, copy and verify removable USB or SD media |
+| Step | In the app | What you get |
+| --- | --- | --- |
+| **01 · Browse** | Pick the vehicle’s market, then filter by year and search by name. | A package card with the full version and available model and media details. |
+| **02 · Download** | Queue one or more packages; pause or resume transfers as needed. | An organized local copy, with automatic verification after processing. |
+| **03 · Verify** | Recheck a managed package or inspect an existing firmware folder. | A clear pass or fail before you use the files. |
+| **04 · Prepare** | Select a verified package and the matching removable USB drive or SD card. | The app verifies the source, formats the selected volume, copies the files, and verifies the destination. |
 
-- Parallel downloads with progress, speed and estimated time remaining.
-- Persistent queue and organized local firmware storage.
-- Automatic integrity verification and manual re-verification.
-- Four independent application appearances: Kia, Hyundai Light, Hyundai Dark and Genesis.
+> [!WARNING]
+> **Preparing media erases the selected volume.** Back it up first. A verification pass checks file integrity, not whether the firmware belongs on your head unit. Always match the exact system and market against the manufacturer's instructions.
 
-## Getting started
+## Get the Windows app
 
-1. Obtain the Windows executable from [Releases](https://github.com/Nyx-Asteria/nudl-GUI/releases) when published.
-2. Select your market, model year and vehicle.
-3. Confirm the exact firmware version and add it to Downloads.
-4. Download and verify the package, then prepare the required media.
+**Windows x64 is the target for 1.0.0.** The packaged app is a single `NUDL-GUI.exe` and uses Windows’ WebView2 runtime. Linux and macOS desktop releases are outside the 1.0.0 scope.
 
-[Read the complete tutorial →](docs/TUTORIAL.md)
+- When a Windows build is published, get it from [Releases](https://github.com/Nyx-Asteria/nudl-GUI/releases).
+- For development builds or if no release executable is listed, see [Building](docs/BUILDING.md).
+- New to firmware updates? Start with the [illustrated tutorial](docs/TUTORIAL.md).
 
-## Platform support
+## Project notes
 
-| Platform | Status |
-| --- | --- |
-| Windows x64 | Application build and initial physical testing confirmed |
-| Linux | Planned after 1.0.0 |
-| macOS | Planned after 1.0.0 |
+The app only browses firmware exposed by the public catalog. Availability can vary by market and system. App appearance is independent of your vehicle: choose **Kia**, **Hyundai Light**, **Hyundai Dark**, or **Genesis** without changing catalog results.
 
-> NUDL GUI only accesses firmware publicly available without signing in. A matching vehicle name does not establish firmware compatibility. Follow the manufacturer's vehicle-specific update instructions. This application does not install firmware in the vehicle.
+- [User guide and troubleshooting](docs/README.md)
+- [Original CLI guide](docs/CLI.md)
+- [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues)
 
-## Documentation
-
-[User guide](docs/README.md) · [Tutorial](docs/TUTORIAL.md) · [Building](docs/BUILDING.md) · [Original CLI guide](docs/CLI.md)
-
-## Credits & license
-
-Original NUDL engine: [chenxiaolong](https://github.com/chenxiaolong/nudl). Desktop GUI: [Nyx Asteria](https://github.com/Nyx-Asteria).
-
-This fork retains the original CLI and is licensed under [GPL-3.0-only](LICENSE). It is not affiliated with Hyundai Motor Group.
+Original NUDL engine by [chenxiaolong](https://github.com/chenxiaolong). Desktop GUI by [Nyx Asteria](https://github.com/Nyx-Asteria). This fork retains the original CLI and the [GPL-3.0-only license](LICENSE). Not affiliated with Hyundai Motor Group.

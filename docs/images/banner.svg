@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240"><defs><linearGradient id="g"><stop stop-color="#b6a0dc"/><stop offset="1" stop-color="#e8a1c8"/></linearGradient></defs><rect width="960" height="240" rx="20" fill="#1c1c25"/><g transform="translate(66 65) scale(4.5)" fill="none" stroke="url(#g)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6m-3-3 3 3 3-3"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g><text x="210" y="105" font-family="system-ui,sans-serif" font-size="54" font-weight="700" fill="#f5f3fa">NUDL GUI</text><text x="212" y="147" font-family="system-ui,sans-serif" font-size="23" fill="#d2c6e5">Navigation updates, without the command line.</text><text x="212" y="185" font-family="system-ui,sans-serif" font-size="17" fill="#b6a0dc">HYUNDAI  /  KIA  /  GENESIS</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="290" viewBox="0 0 1120 290" role="img" aria-labelledby="title desc">
+  <title id="title">NUDL GUI</title>
+  <desc id="desc">An unofficial Windows navigation update downloader for Hyundai, Kia, and Genesis.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#17141f"/><stop offset="1" stop-color="#201a2b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#c1abfd"/><stop offset="1" stop-color="#f1a7ce"/>
+    </linearGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#c9adff" opacity=".16"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1120" height="290" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path d="M0 0h1120v290H0z" fill="url(#bg)"/>
+    <path d="M754 0h366v290H754z" fill="url(#dots)"/>
+    <path d="M690 290 927 0h193v290Z" fill="#32253e" opacity=".55"/>
+    <path d="M25 0h1070" stroke="url(#accent)" stroke-width="3"/>
+    <path d="M772 223c56 0 90-9 110-53s70-61 164-62" fill="none" stroke="#9a7baf" stroke-width="2" stroke-dasharray="4 8"/>
+    <g transform="translate(893 70)">
+      <rect width="132" height="132" rx="27" fill="#251d31" stroke="#8c739b"/>
+      <path d="M27 54h29l10 10h39v36H27z" fill="none" stroke="url(#accent)" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M66 23v44m-13-13 13 13 13-13M47 86h38" fill="none" stroke="url(#accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="110" cy="111" r="18" fill="#cfb4fb" stroke="#251d31" stroke-width="3"/>
+      <path d="m102 111 6 6 10-12" fill="none" stroke="#2c203c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="772" cy="223" r="5" fill="#d7b5eb"/>
+    <circle cx="1046" cy="108" r="5" fill="#d7b5eb"/>
+    <g font-family="Segoe UI, Arial, sans-serif">
+      <text x="55" y="72" font-size="16" font-weight="700" fill="#c8b2ed" letter-spacing="2.9">UNOFFICIAL NAVIGATION UPDATE DOWNLOADER</text>
+      <text x="50" y="159" font-size="83" font-weight="800" fill="#f8f3fb" letter-spacing="-3">NUDL GUI</text>
+      <text x="56" y="221" font-size="16" font-weight="600" fill="#c8b2ed" letter-spacing="1.8">HYUNDAI  /  KIA  /  GENESIS</text>
+    </g>
+  </g>
+</svg>
