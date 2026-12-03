@@ -78,25 +78,60 @@ pub fn validate_capacity(drive:&Drive,fs:&str,files:&[(std::path::PathBuf,u64)])
     Ok(())
 }
 
+fn format_error(code:i32)->String {
+    let message=match code {
+        1=>"Administrator privileges not granted",
+        2=>"Drive identity or safety check failed",
+        3=>"Windows could not format the selected drive",
+        4=>"Could not launch the elevated formatter",
+        _=>"Unexpected formatter failure",
+    };
+    format!("Formatting failed: Error code {code} - {message}")
+}
 #[cfg(windows)]
 pub fn format_confirmed(drive:&Drive,fs:&str)->Result<(),String>{
     use std::os::windows::process::CommandExt;
     if !matches!(fs,"FAT32"|"exFAT"){return Err("Unsupported filesystem".into());}
     if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase() || drive.disk_id.is_empty() || drive.volume_id.is_empty(){return Err("Invalid drive identity".into());}
-    if !discover()?.iter().any(|d|d==drive){return Err("Selected drive changed; refresh and confirm again".into());}
-    // Values are passed as environment variables, never interpolated into code.
-    // Format the resolved volume object, not a drive-letter string.
+    if !discover()?.iter().any(|d|d==drive){return Err(format_error(2));}
+    // Elevate only the fixed formatting script. Pass identity as encoded JSON
+    // (data, not executable source); no writable temporary script or result file.
     let script=r#"$ErrorActionPreference='Stop'
-$principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {throw 'Formatting requires administrator permissions. Close NUDL GUI, run it as administrator, and confirm the drive again.'}
-$v=Get-Volume -DriveLetter $env:NUDL_LETTER
-$p=Get-Partition -DriveLetter $env:NUDL_LETTER
-$d=Get-Disk -Number $p.DiskNumber
-if ([string]$p.Offset -ne $env:NUDL_OFFSET -or $v.UniqueId -cne $env:NUDL_VOLUME -or $d.UniqueId -cne $env:NUDL_DISK -or [string]$v.Size -ne $env:NUDL_SIZE -or $v.DriveType -ne 'Removable' -or $d.BusType -notin @('USB','SD','MMC') -or $d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline -or $p.IsBoot -or $p.IsSystem -or $v.DriveLetter -eq $env:SystemDrive.Substring(0,1)) {throw 'Drive identity or safety check failed'}
-$v | Format-Volume -FileSystem $env:NUDL_FS -NewFileSystemLabel 'NUDL' -Confirm:$false -ErrorAction Stop | Out-Null
+$request=@{letter=$env:NUDL_LETTER;volume=$env:NUDL_VOLUME;disk=$env:NUDL_DISK;size=$env:NUDL_SIZE;offset=$env:NUDL_OFFSET;fs=$env:NUDL_FS}
+$data=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($request | ConvertTo-Json -Compress)))
+$worker=@'
+$ErrorActionPreference='Stop'
+try {
+ $r=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__REQUEST__')) | ConvertFrom-Json
+ $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+ if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {exit 1}
+ if ($r.letter -cnotmatch '^[A-Z]$' -or $r.fs -cnotin @('FAT32','exFAT')) {exit 2}
+ $v=Get-Volume -DriveLetter $r.letter
+ $p=Get-Partition -DriveLetter $r.letter
+ $d=Get-Disk -Number $p.DiskNumber
+ if ([string]$p.Offset -ne $r.offset -or $v.UniqueId -cne $r.volume -or $d.UniqueId -cne $r.disk -or [string]$v.Size -ne $r.size -or $v.DriveType -ne 'Removable' -or $d.BusType -notin @('USB','SD','MMC') -or $d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline -or $p.IsBoot -or $p.IsSystem -or $v.DriveLetter -eq $env:SystemDrive.Substring(0,1)) {exit 2}
+} catch {exit 2}
+try {
+ $v | Format-Volume -FileSystem $r.fs -NewFileSystemLabel 'NUDL' -Confirm:$false -ErrorAction Stop | Out-Null
+} catch {exit 3}
+exit 0
+'@
+$worker=$worker.Replace('__REQUEST__',$data)
+$encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($worker))
+try {
+ $p=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$encoded) -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
+ exit $p.ExitCode
+} catch {
+ $e=$_.Exception
+ while ($null -ne $e) {
+  if ($e -is [ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq 1223) {exit 1}
+  $e=$e.InnerException
+ }
+ exit 4
+}
 "#;
-    let output=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command",script]).env("NUDL_LETTER",&drive.letter).env("NUDL_VOLUME",&drive.volume_id).env("NUDL_DISK",&drive.disk_id).env("NUDL_SIZE",drive.capacity.to_string()).env("NUDL_OFFSET",drive.partition_offset.to_string()).env("NUDL_FS",fs).creation_flags(0x08000000).output().map_err(|e|e.to_string())?;
-    if !output.status.success(){return Err(format!("Formatting failed (administrator permissions or Windows filesystem limits may apply): {}",String::from_utf8_lossy(&output.stderr)));}
+    let output=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command",script]).env("NUDL_LETTER",&drive.letter).env("NUDL_VOLUME",&drive.volume_id).env("NUDL_DISK",&drive.disk_id).env("NUDL_SIZE",drive.capacity.to_string()).env("NUDL_OFFSET",drive.partition_offset.to_string()).env("NUDL_FS",fs).creation_flags(0x08000000).output().map_err(|_|format_error(4))?;
+    if !output.status.success(){return Err(format_error(output.status.code().unwrap_or(5)));}
     Ok(())
 }
 #[cfg(not(windows))]
@@ -113,5 +148,16 @@ mod capacity_tests{
         d.capacity=100;
         assert!(validate_capacity(&d,"exFAT",&files).is_err());
         assert!(validate_capacity(&d,"NTFS",&files).is_err());
+    }
+}
+
+#[cfg(test)]
+mod format_error_tests {
+    use super::*;
+    #[test]fn concise_errors(){
+        assert_eq!(format_error(1),"Formatting failed: Error code 1 - Administrator privileges not granted");
+        assert!(format_error(2).contains("Drive identity"));
+        assert!(format_error(3).contains("Windows could not format"));
+        assert!(format_error(4).contains("Could not launch"));
     }
 }
