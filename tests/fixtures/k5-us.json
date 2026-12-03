@@ -1,0 +1,56 @@
+[
+  {
+    "name": "2021 K5 (Including GT)",
+    "years": [
+      2021
+    ],
+    "id": "954",
+    "versions": [
+      "DL3.USA.S5W_M.V016.010.260903"
+    ],
+    "platform": "14",
+    "media": "USB"
+  },
+  {
+    "name": "2022-24 K5",
+    "years": [
+      2022,
+      2023,
+      2024
+    ],
+    "id": "1297",
+    "versions": [
+      "DL3_22.USA.S5W_M.V016.010.260903"
+    ],
+    "platform": "14",
+    "media": "USB"
+  },
+  {
+    "name": "2025-26 K5",
+    "years": [
+      2025,
+      2026
+    ],
+    "id": "1826",
+    "versions": [
+      "DL3.USA.ccNC.001.002.260831",
+      "DL3MY26.USA.ccNC.001.002.260831",
+      "DL3.USA.ccNC_Lite.001.002.260821",
+      "DL3MY26.USA.ccNC_Lite.001.002.260821"
+    ],
+    "platform": "23",
+    "media": "USB"
+  },
+  {
+    "name": "2027 K5",
+    "years": [
+      2027
+    ],
+    "id": "2251",
+    "versions": [
+      "DL3MY27.USA.ccNC.001.002.260831"
+    ],
+    "platform": "23",
+    "media": "USB"
+  }
+]

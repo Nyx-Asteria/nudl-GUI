@@ -186,6 +186,12 @@ pub struct CarInfo {
     /// Unknown integer value.
     #[serde(skip)]
     pub mcode: String,
+    #[serde(skip)] pub vehicle_english: String,
+    #[serde(skip)] pub name_english: String,
+    #[serde(skip)] pub platform_code: String,
+    #[serde(skip)] pub media_type: String,
+    #[serde(skip)] pub model_names: Vec<String>,
+    #[serde(skip)] pub release_date: Option<String>,
 }
 
 impl TryFrom<Car> for CarInfo {
@@ -212,6 +218,12 @@ impl TryFrom<Car> for CarInfo {
             name,
             versions: car.sw_vers,
             mcode: car.mcode,
+            vehicle_english: car.eng_vcl_name,
+            name_english: car.eng_dvc_name,
+            platform_code: car.platform_code,
+            media_type: car.media_type,
+            model_names: car.model_names,
+            release_date: car.release_date,
         })
     }
 }

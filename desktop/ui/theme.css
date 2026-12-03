@@ -45,3 +45,16 @@ label input,label select { width:100%; color:var(--text) }
 .firmware-item button { display:block; margin-top:16px }
 
 .firmware-item progress { width:100%; accent-color:var(--accent); height:12px }
+
+/* Genesis-inspired copper accents; independent desktop palette. */
+:root[data-theme="genesis"] {
+ color-scheme:dark;
+ --text:#f0ecea; --secondary:#b9aaa4; --line:#443631;
+ --panel:#171514; --selected:#3e2420; --accent:#d0785f;
+ --start:#080808; --end:#191312; --neutral:#51413a;
+}
+
+.catalog-metadata { display:grid; grid-template-columns:minmax(90px, 1fr) 2fr; gap:6px 12px; font-size:13px }
+.catalog-metadata dt { color:var(--secondary) }
+.catalog-metadata dd { margin:0; overflow-wrap:anywhere }
+.firmware-item + .firmware-item { margin-top:12px }

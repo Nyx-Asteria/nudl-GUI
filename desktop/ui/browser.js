@@ -13,24 +13,45 @@ export function mountBrowser(content) {
  const status=make('p');status.setAttribute('role','status');const results=make('section');const refresh=make('button','Refresh catalog');
  content.append(fields,label,choices,refresh,status,results);
  let cars=[],selected=null;
- const years=car=>[...new Set((car.name.match(/\b(?:19[9][0-9]|20[0-9]{2}|2100)\b/g)||[]))];
+ const years=car=>(car.years||[]).map(String);
+ const vehicleName=car=>car.vehicle_english?.trim()||car.model?.trim()||car.name;
+ const eligible=car=>!year.value||!years(car).length||years(car).includes(year.value);
  function clear(){selected=null;results.replaceChildren()}
  function renderChoices(){
    choices.replaceChildren();
    const words=search.value.toLowerCase().trim().split(/\s+/);
-   const filtered=cars.filter(c=>(!year.value||!years(c).length||years(c).includes(year.value))&&words.every(w=>[c.brand,c.name,c.model,c.id].join(' ').toLowerCase().includes(w)));
-   for(const car of filtered){const b=make('button',car.brand+' · '+car.name+' · '+car.id);b.onclick=()=>{selected=car;search.value=car.name;choices.hidden=true;renderFirmware()};choices.append(b)}
+   const grouped=new Map();
+   for(const car of cars.filter(eligible)){
+     const name=vehicleName(car),key=JSON.stringify([car.brand,car.model?.trim()||name]);
+     if(!grouped.has(key))grouped.set(key,{brand:car.brand,name,packages:[]});
+     grouped.get(key).packages.push(car);
+   }
+   const filtered=[...grouped.values()].filter(g=>words.every(w=>[g.brand,g.name,...g.packages.flatMap(c=>[c.name,c.name_english,c.model,c.id,...(c.model_names||[])])].join(' ').toLowerCase().includes(w)));
+   filtered.sort((a,b)=>(a.brand+' '+a.name).localeCompare(b.brand+' '+b.name));
+   for(const group of filtered){
+     const b=make('button',group.brand+' · '+group.name+' ('+group.packages.length+')');
+     b.onclick=()=>{selected=group;search.value=group.name;choices.hidden=true;renderFirmware()};choices.append(b);
+   }
    if(!filtered.length)choices.append(make('p','No matching vehicles'));
    choices.hidden=false;
  }
  function renderFirmware(){
    results.replaceChildren();if(!selected)return;
-   results.append(make('h2','Available firmware'));
-   const item=make('div');item.className='firmware-item';
-   item.append(make('strong',selected.name),make('p',selected.id));
-   for(const version of selected.versions)item.append(make('p',version));
-   item.append(make('small','Versions listed together belong to this catalog package.'));
-   const download=make('button','Add to downloads');download.onclick=async()=>{download.disabled=true;try{await window.__TAURI__.core.invoke('enqueue',{package:{brand:selected.brand,region:selected.region,model_id:selected.id,name:selected.name,versions:selected.versions}});download.textContent='Added to queue'}catch(e){status.textContent=String(e);download.disabled=false}};item.append(download);results.append(item);
+   results.append(make('h2','Available firmware — '+selected.brand+' '+selected.name));
+   for(const car of selected.packages){
+     const item=make('div');item.className='firmware-item';
+     item.append(make('strong',car.name_english?.trim()||car.name),make('p',car.id));
+     if(car.name_english?.trim()&&car.name_english!==car.name)item.append(make('small',car.name));
+     for(const version of car.versions)item.append(make('p',version));
+     const metadata=[['Model years',years(car).join(', ')||'Not specified'],['Platform code',car.platform_code],['Update media',car.media_type],['Technical models',(car.model_names||[]).join(', ')],['Release date',car.release_date],['Catalog ID',car.catalog_id]];
+     const details=make('dl');details.className='catalog-metadata';
+     for(const [label,value] of metadata){if(value){details.append(make('dt',label),make('dd',value));}}
+     item.append(details);
+     if(car.versions.length>1)item.append(make('small','Versions listed together belong to this catalog package.'));
+     const download=make('button','Add to downloads');
+     download.onclick=async()=>{download.disabled=true;try{await window.__TAURI__.core.invoke('enqueue',{package:{brand:car.brand,region:car.region,model_id:car.id,name:car.name,versions:car.versions}});download.textContent='Added to queue'}catch(e){status.textContent=String(e);download.disabled=false}};
+     item.append(download);results.append(item);
+   }
  }
  async function load(){
    const ticket=++generation;cars=[];clear();search.value='';search.disabled=true;year.disabled=true;choices.hidden=true;status.textContent='Loading catalog…';
