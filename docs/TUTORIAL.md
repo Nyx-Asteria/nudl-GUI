@@ -28,13 +28,13 @@ U.S. examples: [Hyundai](https://update.hyundai.com/US/EN/home) · [Kia](https:/
 
 ![Downloads screen showing completed and paused firmware packages](images/downloads.webp)
 
-## 3. Recheck the files if needed
+## 3. Verify the downloaded firmware
 
-- For a managed package, open **Verify**, find the entry, and use **Verify firmware**. Wait for **Verification passed**.
-- For files already on your computer, use **Choose external firmware folder**, select the actual firmware folder, and choose **Verify folder**. This checks the files; it does not add the folder to the managed downloads or make it available in Media Tools.
-- Stop if verification fails. Don’t install the files until you have a verified package for the right head unit.
+**Firmware must pass verification before it appears in Media Tools.** NUDL GUI checks the files automatically after downloading. If it already passed, go to step 4.
 
-![Verify screen with controls for an external folder and a completed local package](images/verify.webp)
+To run the check again, open **Verify**, find your download, and select **Verify firmware**. Wait for **Verification passed**. If the check fails, don’t use the files.
+
+![Verify screen showing a downloaded firmware package and its Verify firmware button](images/verify.webp)
 
 ## 4. Prepare a spare USB drive or SD card
 
