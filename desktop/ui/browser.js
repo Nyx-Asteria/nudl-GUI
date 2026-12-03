@@ -49,7 +49,7 @@ export function mountBrowser(content) {
      item.append(details);
      if(car.versions.length>1)item.append(make('small','Versions listed together belong to this catalog package.'));
      const download=make('button','Add to downloads');
-     download.onclick=async()=>{download.disabled=true;try{await window.__TAURI__.core.invoke('enqueue',{package:{brand:car.brand,region:car.region,model_id:car.id,name:car.name,versions:car.versions}});download.textContent='Added to queue'}catch(e){status.textContent=String(e);download.disabled=false}};
+     download.onclick=async()=>{download.disabled=true;try{await window.__TAURI__.core.invoke('enqueue',{mediaType:car.media_type||null,package:{brand:car.brand,region:car.region,model_id:car.id,name:car.name,versions:car.versions}});download.textContent='Added to queue'}catch(e){status.textContent=String(e);download.disabled=false}};
      item.append(download);results.append(item);
    }
  }
