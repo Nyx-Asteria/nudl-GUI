@@ -87,6 +87,8 @@ pub fn format_confirmed(drive:&Drive,fs:&str)->Result<(),String>{
     // Values are passed as environment variables, never interpolated into code.
     // Format the resolved volume object, not a drive-letter string.
     let script=r#"$ErrorActionPreference='Stop'
+$principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {throw 'Formatting requires administrator permissions. Close NUDL GUI, run it as administrator, and confirm the drive again.'}
 $v=Get-Volume -DriveLetter $env:NUDL_LETTER
 $p=Get-Partition -DriveLetter $env:NUDL_LETTER
 $d=Get-Disk -Number $p.DiskNumber
