@@ -1,20 +1,10 @@
 // SPDX-FileCopyrightText: 2024-2026 Andrew Gunnerson
 // SPDX-License-Identifier: GPL-3.0-only
 
-mod cancel;
-mod cli;
-mod client;
-mod constants;
-mod crypto;
-mod download;
-mod model;
-mod progress;
-mod verify;
-mod version;
 
 use std::{
     env,
-    fmt::{self, Display, Write as _},
+    fmt::{Display, Write as _},
     io::{self, IsTerminal, Write},
     time::Duration,
 };
@@ -28,9 +18,9 @@ use tracing::debug;
 use unicode_width::UnicodeWidthStr;
 use winnow_args::Args;
 
-use crate::{
-    cli::{Brand, Cli, Command, CompletionCli, DownloadCli, ListCli, OutputFormat, VerifyCli},
-    client::{CarInfo, NuClient, NuClientBuilder},
+use nudl::{
+    prepare_client, Selector, download, verify,
+    cli::{Cli, Command, CompletionCli, DownloadCli, ListCli, OutputFormat, VerifyCli},
     download::Downloader,
     progress::{Osc94, Osc94Printer, ProgressSuspendingStderr, SpeedTracker, progress_percentage},
     verify::Verifier,
@@ -47,32 +37,6 @@ fn progress_style() -> ProgressStyle {
     .progress_chars("█▉▊▋▌▍▎▏  ")
 }
 
-async fn prepare_client(
-    brand: Brand,
-    region: Option<&str>,
-    ignore_tls_validation: bool,
-) -> Result<(NuClient, String, String)> {
-    let client = NuClientBuilder::new()
-        .ignore_tls_validation(ignore_tls_validation)
-        .build()?;
-
-    let (autodetected, region) = match region {
-        Some(r) => (false, r.to_owned()),
-        None => (true, client.get_region().await?),
-    };
-
-    if let Err(e) = client.validate_region(brand.as_code_str(), &region).await {
-        return if autodetected {
-            Err(e).context("Could not autodetect the region. Please manually specify a region.")
-        } else {
-            Err(e.into())
-        };
-    }
-
-    let guid = client.get_guid(&region).await?;
-
-    Ok((client, region, guid))
-}
 
 fn join(into_iter: impl IntoIterator<Item = impl Display>, sep: &str) -> String {
     use std::fmt::Write;
@@ -90,40 +54,6 @@ fn join(into_iter: impl IntoIterator<Item = impl Display>, sep: &str) -> String 
     result
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Selector {
-    Model(String),
-    Name(String),
-    Version(String),
-}
-
-impl Selector {
-    fn all_for_car(car: &CarInfo) -> Vec<Self> {
-        let mut result = vec![Self::Model(car.id.clone()), Self::Name(car.name.clone())];
-
-        result.extend(car.versions.iter().cloned().map(Self::Version));
-
-        result
-    }
-
-    fn matches_car(&self, car: &CarInfo) -> bool {
-        match self {
-            Self::Model(m) => car.id == *m,
-            Self::Name(n) => car.name == *n,
-            Self::Version(v) => car.versions.contains(v),
-        }
-    }
-}
-
-impl fmt::Display for Selector {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Model(m) => write!(f, "-m {m}"),
-            Self::Name(n) => write!(f, "-n \"{n}\""),
-            Self::Version(v) => write!(f, "-v {v}"),
-        }
-    }
-}
 
 fn completion_main(cli: &CompletionCli) -> Result<()> {
     print!("{}", Cli::completion_script(cli.shell));
