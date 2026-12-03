@@ -6,9 +6,10 @@ export async function mountUsb(content){
  const driveLabel=label('Select USB drive',drive);
  for(const kind of ['USB','SD'])media.add(new Option(kind==='USB'?'USB drive':'SD card',kind));
  fs.add(new Option('Select filesystem',''));for(const kind of ['exFAT','FAT32'])fs.add(new Option(kind,kind));
- const row=make('div');row.className='actions';row.append(refresh);
+ const row=make('div');row.className='media-drive-row';row.append(driveLabel,refresh);
+ const fsLabel=label('Filesystem',fs),fsInfo=make('p');fsInfo.className='media-fs-info';
  warning.className='media-warning';warning.setAttribute('role','note');status.setAttribute('role','status');bar.hidden=true;start.disabled=true;
- panel.append(label('Verified firmware',select),label('Media type',media),driveLabel,row,details,label('Filesystem',fs),make('p','Quick format is required. Firmware is verified before formatting and after copying.'),warning,start,bar,status);
+ panel.append(label('Verified firmware',select),label('Media type',media),row,details,fsLabel,fsInfo,make('p','Quick format · Automatic verification before and after copying'),warning,start,bar,status);
  const dialog=make('dialog'),message=make('p'),cancel=make('button','Cancel'),erase=make('button','Format and prepare');const dialogActions=make('div');dialogActions.className='actions';dialogActions.append(cancel,erase);dialog.append(make('h2','Confirm drive formatting'),message,dialogActions);panel.append(dialog);
  let entries=[],drives=[],busy=false,expected=null,revision=0,pending=null,recommending=false;
  const invoke=window.__TAURI__.core.invoke;
@@ -16,11 +17,11 @@ export async function mountUsb(content){
  const kind=()=>media.value==='SD'?'SD card':'USB drive';
  const update=()=>{
   const d=selected();driveLabel.firstChild.textContent='Select '+kind();start.textContent='Prepare '+kind();
-  const capacityHint=d&&expected==='exFAT'&&media.value==='USB'&&d.capacity<64e9?' · Check manufacturer capacity guidance (many newer systems recommend 64 GB).':'';
+  const capacityHint=d&&expected==='exFAT'&&media.value==='USB'&&d.capacity<60e9?' · Check manufacturer capacity guidance (many newer systems recommend 64 GB).':'';
   details.textContent=d?d.letter+': · '+(d.label||'Unlabeled')+' · '+(d.capacity/1e9).toFixed(1)+' GB · '+(d.filesystem||'Unknown filesystem')+capacityHint:'No removable drive selected';
   warning.textContent=d?'WARNING: All existing data on '+d.letter+': will be erased.':'Select a removable drive to continue.';
   start.disabled=busy||recommending||!d||!entries.length||!fs.value;
-  fs.disabled=busy||recommending||!!expected;refresh.disabled=busy;select.disabled=media.disabled=drive.disabled=busy;
+  fsLabel.hidden=!!expected||recommending;fsInfo.hidden=!expected&&!recommending;fsInfo.textContent=recommending?'Determining filesystem…':'Filesystem: '+expected+' (automatic)';fs.disabled=busy||recommending||!!expected;refresh.disabled=busy;select.disabled=media.disabled=drive.disabled=busy;
  };
  const loadDrives=async()=>{busy=true;update();try{drives=await invoke('media_drives');drive.replaceChildren(new Option('Select a removable drive',''));for(const [i,d] of drives.entries())drive.add(new Option(d.letter+': — '+(d.label||'Removable drive')+' ('+(d.capacity/1e9).toFixed(1)+' GB)',String(i)));drive.value='';status.textContent=drives.length?'':'No eligible removable drives detected.';}catch(e){drives=[];drive.replaceChildren();status.textContent=String(e)}finally{busy=false;update()}};
  const recommend=async()=>{const rev=++revision;expected=null;recommending=true;fs.value='';update();const entry=entries[Number(select.value)];if(!entry){recommending=false;update();return;}if(['USB','SD'].includes(entry.media_type))media.value=entry.media_type;try{const result=await invoke('media_filesystem',{package:entry.package});if(rev!==revision)return;expected=result;fs.value=result||'';status.textContent=result?'':'Unknown platform: select the documented filesystem manually.';}catch(e){if(rev!==revision)return;status.textContent=String(e)}recommending=false;update()};
