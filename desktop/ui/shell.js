@@ -10,15 +10,16 @@ const themes = ['kia','hyundai_light','hyundai_dark','genesis'];
 let theme = localStorage.getItem('appearance');
 if (!themes.includes(theme)) theme = 'kia';
 document.documentElement.dataset.theme = theme;
-let browseView=null;let currentPage=null;let browseScroll=0;
+let browseView=null;let currentPage=null;let browseScroll=0;let mediaView=null;let mediaScroll=0;
 function show(page) {
  if(currentPage===page)return;
- if(document.documentElement.dataset.mediaBusy==='true')return;
+ if(currentPage==='Media Tools'){mediaScroll=content.scrollTop;mediaView=document.createDocumentFragment();while(content.firstChild)mediaView.append(content.firstChild);}
  if(currentPage==='Browse'){browseScroll=content.scrollTop;browseView=document.createDocumentFragment();while(content.firstChild)browseView.append(content.firstChild)}
  currentPage=page;
  for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
  content.replaceChildren();content.scrollTop=0;
  if(page==='Browse'&&browseView){content.append(browseView);browseView=null;content.scrollTop=browseScroll;return}
+ if(page==='Media Tools'&&mediaView){content.append(mediaView);mediaView=null;content.scrollTop=mediaScroll;return;}
  const title = document.createElement('h1'); title.textContent = page === 'Browse' ? 'Firmware browser' : page; content.append(title);
  if (page === 'Browse') {
    mountBrowser(content); return;

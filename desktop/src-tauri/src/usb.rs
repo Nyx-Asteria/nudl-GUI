@@ -31,6 +31,7 @@ fn copy_empty(source:&Path,dest:&Path,progress:impl Fn(CopyProgress))->Result<()
     let total=files.iter().try_fold(0u64,|a,(_,n)|a.checked_add(*n)).ok_or("Size overflow")?;
     if fs2::available_space(dest).map_err(|e|e.to_string())?<total{return Err("Insufficient destination space".into());}
     let mut done=0;let mut buf=vec![0u8;1024*1024];progress(CopyProgress{done,total});
+    let mut last_report=std::time::Instant::now();
     for (relative,_) in files {
         let first=relative.components().next().ok_or("Empty firmware path")?.as_os_str();
         if first.eq_ignore_ascii_case("System Volume Information")||first.eq_ignore_ascii_case("$RECYCLE.BIN"){return Err("Firmware conflicts with reserved Windows directory".into());}
@@ -38,9 +39,10 @@ fn copy_empty(source:&Path,dest:&Path,progress:impl Fn(CopyProgress))->Result<()
         fs::create_dir_all(target.parent().ok_or("Missing parent")?).map_err(|e|e.to_string())?;
         let mut input=fs::File::open(source.join(relative)).map_err(|e|e.to_string())?;
         let mut output=fs::OpenOptions::new().write(true).create_new(true).open(target).map_err(|e|e.to_string())?;
-        loop{let n=input.read(&mut buf).map_err(|e|e.to_string())?;if n==0{break}output.write_all(&buf[..n]).map_err(|e|e.to_string())?;done+=n as u64;progress(CopyProgress{done,total});}
+        loop{let n=input.read(&mut buf).map_err(|e|e.to_string())?;if n==0{break}output.write_all(&buf[..n]).map_err(|e|e.to_string())?;done+=n as u64;if last_report.elapsed()>=std::time::Duration::from_millis(250){progress(CopyProgress{done,total});last_report=std::time::Instant::now();}}
         output.sync_all().map_err(|e|e.to_string())?;
     }
+    progress(CopyProgress{done,total});
     Ok(())
 }
 #[cfg(test)]
