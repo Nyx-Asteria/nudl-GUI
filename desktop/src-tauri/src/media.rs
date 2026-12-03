@@ -9,6 +9,7 @@ pub struct Drive {
     pub capacity:u64,
     pub volume_id:String,
     pub disk_id:String,
+    pub partition_offset:u64,
 }
 
 #[cfg(windows)]
@@ -16,12 +17,13 @@ pub(crate) fn discover()->Result<Vec<Drive>,String>{
     use std::os::windows::process::CommandExt;
     // Fail closed: only removable volumes on USB/SD/MMC disks, with stable identities.
     let script=r#"$ErrorActionPreference='Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $items=@(Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.DriveLetter } | ForEach-Object {
  $v=$_
  $p=Get-Partition -DriveLetter $v.DriveLetter
  $d=Get-Disk -Number $p.DiskNumber
  if (!$p.IsBoot -and !$p.IsSystem -and $d.BusType -in @('USB','SD','MMC') -and !$d.IsBoot -and !$d.IsSystem -and !$d.IsReadOnly -and !$d.IsOffline -and $d.UniqueId -and $v.UniqueId -and $v.DriveLetter -ne $env:SystemDrive.Substring(0,1)) {
-  [pscustomobject]@{letter=[string]$v.DriveLetter;label=[string]$v.FileSystemLabel;filesystem=[string]$v.FileSystem;capacity=[uint64]$v.Size;volume_id=[string]$v.UniqueId;disk_id=[string]$d.UniqueId}
+  [pscustomobject]@{letter=[string]$v.DriveLetter;label=[string]$v.FileSystemLabel;filesystem=[string]$v.FileSystem;capacity=[uint64]$v.Size;volume_id=[string]$v.UniqueId;disk_id=[string]$d.UniqueId;partition_offset=[uint64]$p.Offset}
  }
 })
 ConvertTo-Json -InputObject $items -Compress"#;
@@ -88,10 +90,10 @@ pub fn format_confirmed(drive:&Drive,fs:&str)->Result<(),String>{
 $v=Get-Volume -DriveLetter $env:NUDL_LETTER
 $p=Get-Partition -DriveLetter $env:NUDL_LETTER
 $d=Get-Disk -Number $p.DiskNumber
-if ($v.UniqueId -cne $env:NUDL_VOLUME -or $d.UniqueId -cne $env:NUDL_DISK -or [string]$v.Size -ne $env:NUDL_SIZE -or $v.DriveType -ne 'Removable' -or $d.BusType -notin @('USB','SD','MMC') -or $d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline -or $p.IsBoot -or $p.IsSystem -or $v.DriveLetter -eq $env:SystemDrive.Substring(0,1)) {throw 'Drive identity or safety check failed'}
+if ([string]$p.Offset -ne $env:NUDL_OFFSET -or $v.UniqueId -cne $env:NUDL_VOLUME -or $d.UniqueId -cne $env:NUDL_DISK -or [string]$v.Size -ne $env:NUDL_SIZE -or $v.DriveType -ne 'Removable' -or $d.BusType -notin @('USB','SD','MMC') -or $d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline -or $p.IsBoot -or $p.IsSystem -or $v.DriveLetter -eq $env:SystemDrive.Substring(0,1)) {throw 'Drive identity or safety check failed'}
 $v | Format-Volume -FileSystem $env:NUDL_FS -NewFileSystemLabel 'NUDL' -Confirm:$false -ErrorAction Stop | Out-Null
 "#;
-    let output=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command",script]).env("NUDL_LETTER",&drive.letter).env("NUDL_VOLUME",&drive.volume_id).env("NUDL_DISK",&drive.disk_id).env("NUDL_SIZE",drive.capacity.to_string()).env("NUDL_FS",fs).creation_flags(0x08000000).output().map_err(|e|e.to_string())?;
+    let output=std::process::Command::new("powershell.exe").args(["-NoProfile","-NonInteractive","-Command",script]).env("NUDL_LETTER",&drive.letter).env("NUDL_VOLUME",&drive.volume_id).env("NUDL_DISK",&drive.disk_id).env("NUDL_SIZE",drive.capacity.to_string()).env("NUDL_OFFSET",drive.partition_offset.to_string()).env("NUDL_FS",fs).creation_flags(0x08000000).output().map_err(|e|e.to_string())?;
     if !output.status.success(){return Err(format!("Formatting failed (administrator permissions or Windows filesystem limits may apply): {}",String::from_utf8_lossy(&output.stderr)));}
     Ok(())
 }
@@ -102,7 +104,7 @@ pub fn format_confirmed(_: &Drive,_:&str)->Result<(),String>{Err("Windows only".
 mod capacity_tests{
     use super::*;
     #[test]fn rejects_oversize_fat32_file_and_small_media(){
-        let mut d=Drive{letter:"G".into(),label:String::new(),filesystem:String::new(),capacity:64_000_000_000,volume_id:"v".into(),disk_id:"d".into()};
+        let mut d=Drive{letter:"G".into(),label:String::new(),filesystem:String::new(),capacity:64_000_000_000,volume_id:"v".into(),disk_id:"d".into(),partition_offset:1048576};
         let files=vec![("firmware.bin".into(),u32::MAX as u64+1)];
         assert!(validate_capacity(&d,"FAT32",&files).is_err());
         assert!(validate_capacity(&d,"exFAT",&files).is_ok());

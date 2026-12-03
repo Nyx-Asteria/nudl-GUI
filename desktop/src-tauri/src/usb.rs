@@ -103,19 +103,20 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
     report("verifying_source",0,0);
     nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
     report("formatting",0,0);
-    let target=dest.clone();
     let source=entry.path;
     let channel=progress.clone();
-    tauri::async_runtime::spawn_blocking(move||{
+    let prepared_root=tauri::async_runtime::spawn_blocking(move||{
         crate::media::format_confirmed(&drive,&filesystem)?;
         // A format may change volume identity; require the same physical disk
         // and drive letter, and the requested filesystem before writing.
-        let current=crate::media::discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.filesystem.eq_ignore_ascii_case(&filesystem)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
+        let current=crate::media::discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.partition_offset==drive.partition_offset&&d.filesystem.eq_ignore_ascii_case(&filesystem)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
         if current.capacity.abs_diff(drive.capacity)>64*1024*1024{return Err("Formatted volume capacity changed unexpectedly".into());}
-        copy_empty(&source,&target,|p|{let _=channel.send(PreparationProgress{phase:"copying",done:p.done,total:p.total});}).map_err(|e|format!("Copy failed; formatted media may contain partial files: {e}"))
+        let target=PathBuf::from(format!("{}:\\",current.letter)).canonicalize().map_err(|e|e.to_string())?;
+        copy_empty(&source,&target,|p|{let _=channel.send(PreparationProgress{phase:"copying",done:p.done,total:p.total});}).map_err(|e|format!("Copy failed; formatted media may contain partial files: {e}"))?;
+        Ok::<PathBuf,String>(target)
     }).await.map_err(|e|e.to_string())??;
     report("verifying_destination",0,0);
-    nudl::service::verify_firmware(&dest,4,|_|{}).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
+    nudl::service::verify_firmware(&prepared_root,4,|_|{}).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
     report("complete",1,1);
     Ok(())
 }
