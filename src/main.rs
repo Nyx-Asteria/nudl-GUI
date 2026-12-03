@@ -295,6 +295,8 @@ async fn download_subcommand(cli: &DownloadCli, bars: MultiProgress) -> Result<(
         }
     }
 
+    println!("Successfully downloaded firmware: {:?}", cli.output);
+
     Ok(())
 }
 
@@ -345,6 +347,8 @@ async fn verify_subcommand(cli: &VerifyCli, bars: MultiProgress) -> Result<()> {
             }
         }
     }
+
+    println!("Successfully verified firmware: {:?}", cli.directory);
 
     Ok(())
 }

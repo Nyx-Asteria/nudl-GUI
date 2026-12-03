@@ -39,12 +39,12 @@ To run the check again, open **Verify**, find your download, and select **Verify
 ## 4. Prepare a spare USB drive or SD card
 
 > [!CAUTION]
-> **Formatting is required. All existing data on the selected volume will be erased.** Use a backed-up removable drive or card. Read the drive letter, label, and capacity in the confirmation dialog before you approve it. Formatting requires administrator privileges.
+> **Formatting is required. All existing data on the selected volume will be erased.** Use a backed-up removable drive or card. Read the drive letter, label, and capacity in the confirmation dialog before you approve it. Windows requests administrator approval for formatting only.
 
 1. Find the verified package in **Media Tools**. Choose the matching **Media type** and insert the drive or card. Use **Refresh drives** if it doesn’t appear.
 2. Check the selected package, physical drive, and filesystem. For a recognized firmware family, the app selects a filesystem. For an unknown family, use the filesystem documented for your exact head unit. Don't guess or switch formats just to get past an error.
 3. Choose **Prepare USB drive** or **Prepare SD card**, then confirm with **Format and prepare** only after verifying the target.
-4. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
+4. Approve the Windows UAC prompt if it appears. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
 
 ![Media Tools with a verified package, removable drive, filesystem and erase warning](images/media-select.webp)
 
@@ -55,7 +55,7 @@ To run the check again, open **Verify**, find your download, and select **Verify
 
 ![Media Tools status and progress bar while firmware is copying](images/media-copy.webp)
 
-Copying is still in progress. Wait for destination verification and **Preparation complete** before ejecting.
+Copying is still in progress. The app reports percentage, transferred size, speed and estimated time remaining. You can use other pages during preparation. Screenshots may show an earlier layout. Wait for destination verification and **Preparation complete** before ejecting.
 
 </details>
 

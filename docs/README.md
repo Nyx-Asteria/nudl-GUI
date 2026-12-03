@@ -48,7 +48,7 @@ In **Settings → Application appearance**, choose a theme. It takes effect imme
 | **Drive selection** | Use an eligible USB drive or SD card. System and boot volumes are excluded. Some external disks won’t appear if Windows reports them as fixed rather than removable. |
 | **Filesystem** | Use the app’s selection for known families and the official guide for unknown ones. FAT32 and exFAT are supported in Media Tools; Windows and individual file sizes can impose limits. |
 | **Capacity** | Follow the manufacturer’s capacity requirements and leave room for the package and filesystem overhead. There isn’t one safe size for every system. |
-| **Format** | Back up the selected volume and confirm its letter, label, and capacity. Formatting is mandatory and requires Windows administrator permissions. |
+| **Format** | Back up the selected volume and confirm its letter, label, and capacity. Formatting is mandatory. Approve the Windows UAC prompt when the app requests permission to format. |
 | **Completion** | Wait for destination verification and **Preparation complete**. Safely eject before unplugging. A failed preparation can leave incomplete media. |
 
 ## Troubleshooting
@@ -60,7 +60,7 @@ In **Settings → Application appearance**, choose a theme. It takes effect imme
 | Verification failed | Don’t install. Check the error, fix missing or damaged files or retry the managed download, then verify again. |
 | A package is missing from Media Tools | Finish the managed download and verify it. A folder verified externally doesn’t become a managed package. |
 | The USB drive or card is missing | Confirm it has a drive letter and appears in Windows, then select **Refresh drives**. The tool only lists eligible removable volumes. |
-| Formatting requires administrator permissions | Close the trusted app build, reopen it with **Run as administrator**, and recheck the exact target volume before confirming again. |
+| Formatting requires administrator permissions | For error code 1, approve the Windows administrator prompt on retry. If permissions are managed by your organization, contact its administrator. Recheck the exact target volume before confirming again. |
 | The location still looks unchanged | Restart after **Save location**. Existing jobs and files stay where they were. |
 
 [Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues) with your NUDL GUI build, Windows version, screen, and reproducible steps. Remove usernames, private paths, VINs and credentials from screenshots or logs.

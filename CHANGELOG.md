@@ -1,10 +1,12 @@
 # NUDL GUI changelog
 
-## 1.0.0 — release candidate
+## 1.0.0 — initial desktop release (pending final validation)
 
-- Desktop firmware browser, persistent resumable downloads, verification and media preparation.
-- Four themes, custom window chrome, documentation links and organized storage.
-- Windows build confirmed; final regression and other platform validation pending.
+- Windows x64 desktop frontend using the shared NUDL engine.
+- Searchable vehicle catalog, persistent resumable downloads, automatic and manual verification.
+- Mandatory removable-media formatting, copying and destination verification, with on-demand UAC and progress telemetry.
+- Four themes, configurable storage and illustrated documentation.
+- Upstream CLI success messages and USB exFAT guidance integrated from issue #78.
 
 ## Upstream NUDL history
 
