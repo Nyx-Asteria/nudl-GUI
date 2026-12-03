@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.svg" width="1080" alt="NUDL GUI. From firmware catalog to verified update media."></p>
+<p align="center"><img src="docs/images/banner.svg" width="1080" alt="NUDL GUI for Hyundai, Kia, and Genesis."></p>
 
 <p align="center">
   <a href="docs/TUTORIAL.md"><strong>Start here</strong></a> ·

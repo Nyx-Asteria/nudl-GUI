@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="290" viewBox="0 0 1120 290" role="img" aria-labelledby="title desc">
   <title id="title">NUDL GUI</title>
-  <desc id="desc">From firmware catalog to verified update media. An unofficial navigation update downloader for Windows.</desc>
+  <desc id="desc">An unofficial Windows navigation update downloader for Hyundai, Kia, and Genesis.</desc>
   <defs>
     <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#17141f"/><stop offset="1" stop-color="#201a2b"/>
@@ -29,10 +29,10 @@
     <circle cx="772" cy="223" r="5" fill="#d7b5eb"/>
     <circle cx="1046" cy="108" r="5" fill="#d7b5eb"/>
     <g font-family="Segoe UI, Arial, sans-serif">
-      <text x="55" y="58" font-size="16" font-weight="700" fill="#c8b2ed" letter-spacing="2.9">UNOFFICIAL NAVIGATION UPDATE DOWNLOADER</text>
-      <text x="50" y="150" font-size="83" font-weight="800" fill="#f8f3fb" letter-spacing="-3">NUDL GUI</text>
+      <text x="55" y="72" font-size="16" font-weight="700" fill="#c8b2ed" letter-spacing="2.9">UNOFFICIAL NAVIGATION UPDATE DOWNLOADER</text>
+      <text x="50" y="159" font-size="83" font-weight="800" fill="#f8f3fb" letter-spacing="-3">NUDL GUI</text>
       <text x="55" y="199" font-size="27" fill="#ded2e8">From firmware catalog to verified update media.</text>
-      <text x="56" y="248" font-size="16" font-weight="600" fill="#c8b2ed" letter-spacing="1.8">HYUNDAI  /  KIA  /  GENESIS</text>
+      <text x="56" y="221" font-size="16" font-weight="600" fill="#c8b2ed" letter-spacing="1.8">HYUNDAI  /  KIA  /  GENESIS</text>
     </g>
   </g>
 </svg>
