@@ -738,6 +738,11 @@ impl Downloader {
     }
 
     pub async fn download(&self) -> Result<()> {
+        self.download_controlled(&std::sync::atomic::AtomicBool::new(false)).await
+    }
+
+    /// Stop scheduling new work on request, but drain all already-started tasks.
+    pub async fn download_controlled(&self, stop: &std::sync::atomic::AtomicBool) -> Result<()> {
         // Write version info file. This is not cancellable because it's a
         // single write operation.
         task::spawn_blocking({
@@ -785,8 +790,9 @@ impl Downloader {
         let mut dl_running = 0;
         let mut pp_running = 0;
 
+        let mut failure = None;
         loop {
-            while dl_running < self.concurrency {
+            while failure.is_none() && !stop.load(std::sync::atomic::Ordering::Acquire) && dl_running < self.concurrency {
                 let Some(params) = state.dl_tasks.pop_front() else {
                     break;
                 };
@@ -808,7 +814,7 @@ impl Downloader {
                 ));
             }
 
-            while pp_running < self.concurrency {
+            while failure.is_none() && !stop.load(std::sync::atomic::Ordering::Acquire) && pp_running < self.concurrency {
                 let Some(params) = state.pp_tasks.pop_front() else {
                     break;
                 };
@@ -829,7 +835,10 @@ impl Downloader {
                 // All tasks exited.
                 None => break,
                 // Task panicked or cancelled.
-                Some(Err(e)) => return Err(e).context("Unexpected panic in task"),
+                Some(Err(e)) => {
+                    if failure.is_none() { failure = Some(anyhow::Error::new(e).context("Unexpected panic in task")); }
+                    continue;
+                }
                 // Task completed.
                 Some(Ok(result)) => result,
             };
@@ -838,7 +847,7 @@ impl Downloader {
                 TaskResult::Download((f_i, dl_i, result)) => {
                     debug!("[Download#{f_i}:{dl_i}] Task completed");
                     dl_running -= 1;
-                    result?;
+                    if let Err(e) = result { if failure.is_none() { failure = Some(e.into()); } continue; }
 
                     state.dl_remain[f_i] -= 1;
 
@@ -855,11 +864,15 @@ impl Downloader {
                 TaskResult::PostProcess((f_i, result)) => {
                     debug!("[PostProcess#{f_i}] Task completed");
                     pp_running -= 1;
-                    result?;
+                    if let Err(e) = result { if failure.is_none() { failure = Some(e.into()); } }
                 }
             }
         }
 
+        if let Some(e) = failure { return Err(e); }
+        if stop.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "Download paused after draining active workers").into());
+        }
         Ok(())
     }
 }

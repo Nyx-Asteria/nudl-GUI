@@ -3,6 +3,12 @@ export function mountDownloads(content) {
  const list=make('div'), status=make('p');status.setAttribute('role','status');content.append(status,list);
  const invoke=window.__TAURI__?.core?.invoke;
  if(!invoke){status.textContent='Native application required';return}
+ const run=make('button','Start queued downloads');content.insertBefore(run,list);
+ run.onclick=async()=>{run.disabled=true;try{await invoke('queue_run')}catch(e){status.textContent=String(e)}finally{refresh()}};
+ const stop=make('button','Stop after current package');stop.disabled=true;content.insertBefore(stop,list);
+ stop.onclick=async()=>{stop.disabled=true;try{await invoke('queue_stop_after_current');refresh()}catch(e){status.textContent=String(e)}};
+ const pause=make('button','Pause active download');pause.disabled=true;content.insertBefore(pause,list);
+ pause.onclick=async()=>{pause.disabled=true;try{await invoke('queue_pause');refresh()}catch(e){status.textContent=String(e)}};
  const samples=new Map();let busy=false;let timer;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
  const eta=n=>Number.isFinite(n)?Math.ceil(n/60)+' min':'—';
@@ -11,7 +17,10 @@ export function mountDownloads(content) {
    if(busy)return;busy=true;
    try{
      const jobs=await invoke('queue_list');if(!content.contains(list))return;
-     const active=jobs.some(j=>j.status==='running');
+     const active=await invoke('queue_active')||jobs.some(j=>j.status==='running');
+     const stopping=await invoke('queue_stop_pending');stop.disabled=!active||stopping;stop.textContent=stopping?'Stopping after current package…':'Stop after current package';
+     const pausing=await invoke('queue_pause_pending');pause.disabled=pausing||!jobs.some(j=>j.status==='running'&&!j.progress.verifying);pause.textContent=pausing?'Pausing — waiting for workers…':'Pause active download';
+     run.disabled=active||!jobs.some(j=>j.status==='queued'&&j.root);
      list.replaceChildren();if(!jobs.length)list.append(make('p','No queued firmware'));
      for(const job of jobs){
        const item=make('section');item.className='firmware-item';
@@ -26,9 +35,10 @@ export function mountDownloads(content) {
            item.append(make('p',bytes(c.done)+(c.total?' / '+bytes(c.total):'')+speed));
          }
        }else samples.delete(job.id);
+       if(job.root)item.append(make('p','Storage: '+job.root));
        if(job.error)item.append(make('p',job.error));
-       if(job.status==='queued'||job.status==='failed'){
-         const start=make('button',job.status==='failed'?'Retry / resume':'Start download');start.disabled=active;
+       if(job.status==='queued'||job.status==='failed'||job.status==='paused'){
+         const start=make('button',job.status==='paused'?'Resume download':job.status==='failed'?'Retry / resume':'Start download');start.disabled=active;
          start.onclick=async()=>{start.disabled=true;try{await invoke('queue_start',{id:job.id})}catch(e){status.textContent=String(e)}finally{refresh()}};item.append(start);
        }
        if(job.status!=='running'){

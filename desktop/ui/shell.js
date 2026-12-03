@@ -1,3 +1,4 @@
+import { mountUsb } from './usb.js';
 import { mountExternalVerify } from './external.js';
 import { mountLibrary } from './library.js';
 import { mountDownloads } from './downloads.js';
@@ -22,6 +23,8 @@ function show(page) {
    mountLibrary(content); return;
  } else if (page === 'Verify') {
    mountExternalVerify(content); mountLibrary(content,true); return;
+ } else if (page === 'USB Tools') {
+   mountUsb(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');

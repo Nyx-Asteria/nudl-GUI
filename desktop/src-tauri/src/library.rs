@@ -3,7 +3,7 @@ use std::{fs, path::{Path,PathBuf}};
 use serde::Serialize;
 use crate::queue::Package;
 #[derive(Serialize)]
-pub struct Entry { package:Package, path:PathBuf, verified:bool }
+pub struct Entry { pub package:Package, pub path:PathBuf, pub verified:bool }
 fn marker(path:&Path)->Result<PathBuf,String>{
     let name=path.file_name().and_then(|n|n.to_str()).ok_or("Invalid package name")?;
     Ok(path.with_file_name(format!(".{name}.nudl-verified")))
@@ -24,7 +24,7 @@ fn dirs(path:&Path)->Result<Vec<PathBuf>,String>{
     }
     Ok(out)
 }
-fn scan(root:&Path)->Result<Vec<Entry>,String>{
+pub(crate) fn scan(root:&Path)->Result<Vec<Entry>,String>{
     if !root.exists(){return Ok(Vec::new());}
     let mut out=Vec::new();
     for brand in dirs(root)? {for vehicle in dirs(&brand)? {for path in dirs(&vehicle)? {
