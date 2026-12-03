@@ -7,6 +7,7 @@ mod ownership;
 mod library;
 mod external;
 mod usb;
+mod media;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
@@ -31,6 +32,7 @@ fn window_action(window: tauri::WebviewWindow, action: String) -> Result<(), Str
     match action.as_str() {
         "drag" => window.start_dragging(),
         "minimize" => window.minimize(),
+        "close" if usb::preparation_active() => return Err("Media preparation is active. Wait for it to finish before closing.".into()),
         "close" => window.close(),
         _ => return Err("Unknown window action".into()),
     }.map_err(|e| e.to_string())
@@ -59,7 +61,12 @@ fn main() {
             if let Some(window)=app.get_webview_window("main") { fit_window(&window)?; window.center()?; }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, usb::usb_export])
+        .on_window_event(|_window,event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if usb::preparation_active() { api.prevent_close(); }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }

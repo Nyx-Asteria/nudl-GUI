@@ -1,10 +1,33 @@
-# NUDL GUI — usage tutorial
+# Getting started with NUDL GUI
 
-1. Open the application and select the vehicle's correct market in Country / Region.
-2. Choose a model year and search for the vehicle. Check the complete firmware version and technical model against the head unit's installed software and manufacturer guidance. Similar vehicle names do not establish compatibility.
-3. Add the matching package to Downloads and start the transfer. Allow download and postprocessing to finish. Pause/resume is supported; keep the partial files in place.
-4. Verify the completed firmware using Verify. Do not install incomplete or failed packages.
-5. In Media Tools select verified firmware and an empty USB or SD destination. Confirm the required media type and filesystem using manufacturer instructions. Copy and verify. Do not disconnect the media during the operation. Existing files are not overwritten; failed copies may leave partial files.
-6. Follow the manufacturer's vehicle-specific installation instructions. NUDL GUI downloads and prepares media; it does not establish firmware compatibility or install firmware in the vehicle.
+[Home](../README.md) · [Documentation](README.md)
 
-The default storage location is Documents/NUDL-GUI. Settings can change the location for future downloads; existing files are not moved. This tutorial is preliminary and will be expanded with screenshots after UI polish.
+## 1. Find your firmware
+
+Open **Browse**. Select Country / Region, model year and vehicle. Use the searchable vehicle field or its dropdown arrow. Check the full version, technical model, release date and update media against your installed system and official guidance. Select the matching package and add it to Downloads.
+
+## 2. Download
+
+Open **Downloads**. Start an individual package or choose **Start queued downloads**. Download and postprocessing progress may advance concurrently. Pause an active transfer to resume later; wait for the pause to finish. Stop after current package prevents starting the next queued item.
+
+## 3. Verify
+
+A successful download is automatically verified. Select **Verify firmware** to recheck it. The Verify page also supports an existing external firmware folder. Wait for verification to pass. Incomplete managed packages are not listed here.
+
+## 4. Prepare installation media
+
+Choose **Open Media Tools** or select Media Tools from the sidebar. Select the verified package and USB or SD media type. Insert the drive and refresh the removable-drive list if needed. Check its letter, label, capacity and filesystem. For unknown firmware families, select the filesystem specified by the manufacturer.
+
+**Formatting is mandatory and permanently erases all data on the selected volume.** Back up anything you need. Select **Prepare USB drive** or **Prepare SD card**, then review and confirm the exact drive in the dialog. The application verifies the source, quick formats, copies and verifies the destination. Windows may require administrator permissions.
+
+Wait for preparation to complete, then use Windows Safely Remove Hardware before unplugging. Do not install failed or incomplete packages.
+
+## 5. Update the vehicle
+
+Follow the official instructions for your exact head unit and market. NUDL GUI does not perform the in-vehicle installation or guarantee compatibility.
+
+## Optional: customize your application
+
+In Settings, choose Kia, Hyundai Light, Hyundai Dark or Genesis. Browse for a different firmware storage folder and save; restart to apply it. Existing files remain where they are.
+
+[More help and troubleshooting](README.md)

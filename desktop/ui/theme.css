@@ -86,3 +86,18 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .window-control.close:hover { background:#b32632; color:white }
 
 [hidden] { display:none !important }
+
+#drag-region { display:flex; align-items:center; gap:10px }
+.title-glyph { color:var(--accent); flex:none; pointer-events:none }
+
+/* Media preparation */
+.media-panel { display:grid; gap:14px }
+.media-panel > p { margin:0 }
+.media-panel > .actions, .media-panel > button { margin:0 }
+.media-panel select { min-width:0 }
+.media-warning { border-left:3px solid #c97a36; padding:12px; background:var(--selected); color:var(--text) }
+.media-panel dialog { color:var(--text); background:var(--panel); border:1px solid var(--line); padding:24px; max-width:min(480px,90vw) }
+.media-panel dialog::backdrop { background:rgba(0,0,0,.65) }
+.media-panel dialog h2 { margin:0 0 16px; font-size:20px; font-weight:500 }
+.media-panel dialog .actions { justify-content:flex-end }
+.media-panel dialog .actions button:last-child { border-color:#c97a36 }

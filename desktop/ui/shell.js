@@ -13,6 +13,7 @@ document.documentElement.dataset.theme = theme;
 let browseView=null;let currentPage=null;let browseScroll=0;
 function show(page) {
  if(currentPage===page)return;
+ if(document.documentElement.dataset.mediaBusy==='true')return;
  if(currentPage==='Browse'){browseScroll=content.scrollTop;browseView=document.createDocumentFragment();while(content.firstChild)browseView.append(content.firstChild)}
  currentPage=page;
  for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
