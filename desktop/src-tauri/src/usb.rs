@@ -62,6 +62,7 @@ mod destination_tests {
 pub struct PreparationProgress { pub phase:&'static str,pub done:u64,pub total:u64 }
 
 static PREPARING:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
+pub fn preparation_active()->bool { PREPARING.load(std::sync::atomic::Ordering::Acquire) }
 struct PreparationGuard;
 impl Drop for PreparationGuard{
     fn drop(&mut self){PREPARING.store(false,std::sync::atomic::Ordering::Release);}
