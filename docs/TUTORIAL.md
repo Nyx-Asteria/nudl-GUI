@@ -1,33 +1,62 @@
-# Getting started with NUDL GUI
+# Your first firmware download
 
-[Home](../README.md) · [Documentation](README.md)
+[Repository home](../README.md) · [User guide](README.md) · [Building](BUILDING.md)
 
-## 1. Find your firmware
+This walkthrough starts with the Windows executable and ends with a verified USB drive or SD card. You can stop after verification if you only want a local copy. The screenshots use a Kia K5 as an example; do not copy its version or market for another head unit.
 
-Open **Browse**. Select Country / Region, model year and vehicle. Use the searchable vehicle field or its dropdown arrow. Check the full version, technical model, release date and update media against your installed system and official guidance. Select the matching package and add it to Downloads.
+## Before you start
 
-## 2. Download
+- Open `NUDL-GUI.exe`. See [Releases](https://github.com/Nyx-Asteria/nudl-GUI/releases) for published builds or [Building](BUILDING.md) for development builds.
+- Check your vehicle’s installed software version and exact head unit in the vehicle’s system information. Use the update guide for **its** market, not necessarily where you are now.
+- Leave room on your computer for firmware and temporary download files. If preparing media, use a spare USB drive or SD card that matches the manufacturer’s instructions, and back it up first.
 
-Open **Downloads**. Start an individual package or choose **Start queued downloads**. Download and postprocessing progress may advance concurrently. Pause an active transfer to resume later; wait for the pause to finish. Stop after current package prevents starting the next queued item.
+U.S. examples: [Hyundai](https://update.hyundai.com/US/EN/home) · [Kia](https://update.kia.com/US/EN/home) · [Genesis](https://update.genesis.com/US/EN/home). If your vehicle is from another market, choose that market on the appropriate site.
 
-## 3. Verify
+## 1. Find the exact package
 
-A successful download is automatically verified. Select **Verify firmware** to recheck it. The Verify page also supports an existing external firmware folder. Wait for verification to pass. Incomplete managed packages are not listed here.
+1. Open **Browse**. Set **Country / Region** and, if useful, **Model year**.
+2. Type in **Vehicle**, or use the arrow next to the search box. Select the matching vehicle from the list.
+3. Check the full firmware version, platform code, technical model and **Update media** when shown. Two entries with the same marketing name can target different systems. If the package card lists several versions together, they belong to that catalog package.
+4. Choose **Add to downloads** on the correct card. **Added to queue** confirms it was queued; it hasn't started yet.
 
-## 4. Prepare installation media
+![Browse screen with vehicle selection and a firmware package card](images/browse.webp)
 
-Choose **Open Media Tools** or select Media Tools from the sidebar. Select the verified package and USB or SD media type. Insert the drive and refresh the removable-drive list if needed. Check its letter, label, capacity and filesystem. For unknown firmware families, select the filesystem specified by the manufacturer.
+## 2. Download and let verification finish
 
-**Formatting is mandatory and permanently erases all data on the selected volume.** Back up anything you need. Select **Prepare USB drive** or **Prepare SD card**, then review and confirm the exact drive in the dialog. The application verifies the source, quick formats, copies and verifies the destination. Windows may require administrator permissions.
+1. Open **Downloads** and select **Start download** for the package, or **Start queued downloads** to work through the queue.
+2. Let downloading, postprocessing, and automatic verification finish. Download and postprocessing can advance together.
+3. If you need to stop, choose **Pause active download** and wait for the pause to finish. Use **Resume download** or **Retry / resume** when you return. **Stop after current package** lets the current package finish without starting the next one.
 
-Wait for preparation to complete, then use Windows Safely Remove Hardware before unplugging. Do not install failed or incomplete packages.
+![Downloads screen showing completed and paused firmware packages](images/downloads.webp)
 
-## 5. Update the vehicle
+## 3. Recheck the files if needed
 
-Follow the official instructions for your exact head unit and market. NUDL GUI does not perform the in-vehicle installation or guarantee compatibility.
+- For a managed package, open **Verify**, find the entry, and use **Verify firmware**. Wait for **Verification passed**.
+- For files already on your computer, use **Choose external firmware folder**, select the actual firmware folder, and choose **Verify folder**. This checks the files; it does not add the folder to the managed downloads or make it available in Media Tools.
+- Stop if verification fails. Don’t install the files until you have a verified package for the right head unit.
 
-## Optional: customize your application
+![Verify screen with controls for an external folder and a completed local package](images/verify.webp)
 
-In Settings, choose Kia, Hyundai Light, Hyundai Dark or Genesis. Browse for a different firmware storage folder and save; restart to apply it. Existing files remain where they are.
+## 4. Prepare a spare USB drive or SD card
+
+> [!CAUTION]
+> **Formatting is required. All existing data on the selected volume will be erased.** Use a backed-up removable drive or card. Read the drive letter, label, and capacity in the confirmation dialog before you approve it. Formatting requires administrator privileges.
+
+1. Find the verified package in **Media Tools**. Choose the matching **Media type** and insert the drive or card. Use **Refresh drives** if it doesn’t appear.
+2. Check the selected package, physical drive, and filesystem. For a recognized firmware family, the app selects a filesystem. For an unknown family, use the filesystem documented for your exact head unit. Don't guess or switch formats just to get past an error.
+3. Choose **Prepare USB drive** or **Prepare SD card**, then confirm with **Format and prepare** only after verifying the target.
+4. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
+
+The Media Tools screen is still being updated, so this section is text-only for now.
+
+## 5. Follow the manufacturer’s in-vehicle instructions
+
+NUDL GUI doesn't install the update in the car. Follow the manufacturer’s directions for your exact head unit, version and market. Passing verification does not prove vehicle compatibility.
+
+## Optional: choose a theme or storage folder
+
+Open **Settings** to select a theme. To change where new packages are stored, select **Browse…**, choose a folder, select **Save location**, and restart NUDL GUI. Existing files stay in place; queued jobs retain their original storage location.
+
+![Settings screen showing application appearance and firmware storage controls](images/settings.webp)
 
 [More help and troubleshooting](README.md)
