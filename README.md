@@ -37,6 +37,10 @@ The app only browses firmware exposed by the public catalog. Availability can va
 
 - [User guide and troubleshooting](docs/README.md)
 - [Original CLI guide](docs/CLI.md)
-- [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues)
+- [Changelog](CHANGELOG.md)
+
+## Reporting issues
+
+Before reporting a problem, check the [user guide and troubleshooting](docs/README.md) and search [existing issues](https://github.com/Nyx-Asteria/nudl-GUI/issues). If the problem is not already reported, [open a bug report](https://github.com/Nyx-Asteria/nudl-GUI/issues/new?template=bug_report.yml) and complete every required field. Include reproducible steps and the exact error when available. Incomplete reports may be closed until the requested information is provided. Remove personal information, credentials, VINs and private paths from any attachments.
 
 Original NUDL engine by [chenxiaolong](https://github.com/chenxiaolong). Desktop GUI by [Nyx Asteria](https://github.com/Nyx-Asteria). This fork retains the original CLI and the [GPL-3.0-only license](LICENSE). Not affiliated with Hyundai Motor Group.

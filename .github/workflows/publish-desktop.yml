@@ -66,7 +66,7 @@ jobs:
           # from the source that produced the executable.
           git diff --name-only "$BUILD_SHA" "$GITHUB_SHA" | while IFS= read -r file; do
             case "$file" in
-              docs/*|README.md|RELEASE.md|CHANGELOG.md|.github/workflows/publish-desktop.yml) ;;
+              docs/*|README.md|RELEASE.md|CHANGELOG.md|.github/ISSUE_TEMPLATE/*|.github/workflows/publish-desktop.yml) ;;
               *) echo "::error::Untested source change: $file"; exit 1 ;;
             esac
           done

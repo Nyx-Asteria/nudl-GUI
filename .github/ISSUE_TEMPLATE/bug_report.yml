@@ -1,0 +1,80 @@
+name: Bug report
+description: Report a reproducible problem with NUDL GUI
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the user guide and existing issues first. Do not include VINs, credentials, personal information or private file paths. Screenshots and logs are helpful but not mandatory.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the documentation and searched existing issues.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: NUDL GUI version
+      description: Enter the version shown in the application title bar and build or commit if known.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: "Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Browse / catalog
+        - Downloads / postprocessing
+        - Verify
+        - Media Tools
+        - Settings / appearance
+        - Application launch
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: firmware
+    attributes:
+      label: Firmware and media details
+      description: Include brand, market, vehicle, exact firmware version, and drive type, capacity and filesystem if relevant. Enter Not applicable otherwise.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the actions necessary to reproduce the issue.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and error message
+      description: Describe what happened and include the exact error text if available.
+    validations:
+      required: true
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, logs and additional context
+      description: Optional. Remove personal or sensitive information before attaching files.

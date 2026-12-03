@@ -64,4 +64,4 @@ In **Settings → Application appearance**, choose a theme. It takes effect imme
 | Media preparation failed or the drive selector is empty after a failure | Read and resolve the error, then select **Refresh drives**. Reselect the intended drive, check its identity and filesystem, and confirm the erase warning again. Do not use incomplete media. |
 | The location still looks unchanged | Restart after **Save location**. Existing jobs and files stay where they were. |
 
-[Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues) with your NUDL GUI build, Windows version, screen, and reproducible steps. Remove usernames, private paths, VINs and credentials from screenshots or logs.
+Check [existing issues](https://github.com/Nyx-Asteria/nudl-GUI/issues) before [opening a bug report](https://github.com/Nyx-Asteria/nudl-GUI/issues/new?template=bug_report.yml). Complete every required field in the form. Remove usernames, private paths, VINs and credentials from screenshots or logs.
