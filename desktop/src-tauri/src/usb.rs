@@ -76,7 +76,7 @@ impl VerifyProgress {
     }
 }
 
-async fn verify_with_progress(path:&Path,phase:&'static str,progress:&tauri::ipc::Channel<PreparationProgress>)->anyhow::Result<()>{
+async fn verify_with_progress(path:&Path,phase:&'static str,progress:&tauri::ipc::Channel<PreparationProgress>)->Result<(),String>{
     let mut counts=VerifyProgress::default();
     let mut last=std::time::Instant::now();
     let result=nudl::service::verify_firmware(path,4,|event|{
@@ -88,7 +88,7 @@ async fn verify_with_progress(path:&Path,phase:&'static str,progress:&tauri::ipc
         }
     }).await;
     let _=progress.send(PreparationProgress{phase,done:counts.done,total:counts.total});
-    result
+    result.map_err(|e|format!("{e:#}"))
 }
 
 #[cfg(test)]
