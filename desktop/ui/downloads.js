@@ -46,10 +46,10 @@ export function mountDownloads(content,show) {
        if(job.status!=='running'){
          const remove=make('button','Remove from queue');remove.onclick=async()=>{try{await invoke('queue_remove',{id:job.id});refresh()}catch(e){status.textContent=String(e)}};actions.append(remove);
        }
-       if(job.status==='completed'){const verify=make('button','Verify firmware');verify.onclick=()=>show('Verify');actions.append(verify)}
+       if(job.status==='completed'&&job.media_type!=='DVD'){const media=make('button','Media Tools');media.onclick=()=>show('Media Tools',job.package);actions.append(media)}
        item.append(actions);list.append(item);
      }
-     const entries=await invoke('library_list');if(!content.contains(list))return;archive.replaceChildren(make('h2','Local firmware'));for(const e of entries.filter(e=>e.complete&&!jobs.some(j=>j.status==='completed'&&JSON.stringify(j.package)===JSON.stringify(e.package)))){const item=make('section');item.className='firmware-item';item.append(make('strong',e.package.name),make('p',e.package.versions.join(' · ')),make('p',e.verified?'Verified':'Ready to verify'),make('p',e.path));const verify=make('button','Verify firmware');verify.onclick=()=>show('Verify');item.append(verify);archive.append(item)}
+     const entries=await invoke('library_list');if(!content.contains(list))return;archive.replaceChildren(make('h2','Local firmware'));for(const e of entries.filter(e=>e.complete&&!jobs.some(j=>j.status==='completed'&&JSON.stringify(j.package)===JSON.stringify(e.package)))){const item=make('section');item.className='firmware-item';item.append(make('strong',e.package.name),make('p',e.package.versions.join(' · ')),make('p',e.verified?'Previously verified':'Download complete'),make('p',e.path));if(e.media_type!=='DVD'){const media=make('button','Media Tools');media.onclick=()=>show('Media Tools',e.package);item.append(media);}archive.append(item)}
    }catch(e){status.textContent=String(e)}finally{busy=false}
  }
  timer=setInterval(refresh,1000);refresh();

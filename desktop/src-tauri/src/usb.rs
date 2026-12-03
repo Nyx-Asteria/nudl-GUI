@@ -80,9 +80,9 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
         if filesystem!=expected{return Err(format!("This firmware requires {expected}"));}
     }
     let root=crate::storage::root(&app);
-    let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package&&e.verified).ok_or("Verified firmware required")?;
+    let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package&&e.complete).ok_or("Completed firmware required")?;
     let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
-    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.verified){return Err("Firmware verification expired".into());}
+    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.complete){return Err("Firmware is no longer complete".into());}
     if matches!(entry.media_type.as_deref(),Some("DVD")){return Err("Optical media unsupported".into());}
     if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase(){return Err("Invalid drive letter".into());}
     let dest=PathBuf::from(format!("{}:\\",drive.letter));
@@ -104,7 +104,9 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
     if !tauri::async_runtime::spawn_blocking(move||crate::media::discover().map(|ds|ds.contains(&selected))).await.map_err(|e|e.to_string())??{return Err("Drive changed; refresh and confirm again".into());}
     let report=|phase,done,total|{let _=progress.send(PreparationProgress{phase,done,total});};
     report("verifying_source",0,0);
+    crate::library::clear_verified(&entry.path)?;
     nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
+    crate::library::mark_verified(&entry.path)?;
     report("formatting",0,0);
     let source=entry.path;
     let channel=progress.clone();

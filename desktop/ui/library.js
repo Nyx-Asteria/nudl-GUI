@@ -10,7 +10,7 @@ export async function mountLibrary(content, verifyOnly=false,show=()=>{}){
    const item=make('section','');item.className='firmware-item';
    item.append(make('strong',e.package.brand+' · '+e.package.name),make('p',e.package.versions.join(' · ')),make('p',e.verified?'Previously verified':'Ready to verify'),make('p',e.path));
    const button=make('button','Verify firmware');
-   const media=make('button','Open Media Tools');media.hidden=!e.verified;media.onclick=()=>show('Media Tools');
+   const media=make('button','Open Media Tools');media.hidden=e.media_type==='DVD';media.onclick=()=>show('Media Tools',e.package);
    const result=make('p','');result.setAttribute('role','status');
    const bar=document.createElement('progress');bar.hidden=true;bar.style.width='100%';
    button.onclick=async()=>{
@@ -24,9 +24,9 @@ export async function mountLibrary(content, verifyOnly=false,show=()=>{}){
       if(total>0){bar.max=total;bar.value=Math.min(done,total);result.textContent='Verifying · '+Math.floor(100*done/total)+'%';}
      };
      await window.__TAURI__.core.invoke('library_verify',{package:e.package,progress:channel});
-     media.hidden=false;result.textContent='Verification passed';item.children[2].textContent='Previously verified';
+     result.textContent='Verification passed';item.children[2].textContent='Previously verified';
     }catch(err){result.textContent='Verification failed: '+String(err);item.children[2].textContent='Verification status needs refresh';}
-    finally{button.disabled=false;bar.hidden=true;}
+    finally{button.disabled=false;media.hidden=e.media_type==='DVD';bar.hidden=true;}
    };
    const actions=make('div','');actions.className='actions';actions.append(button,media);item.append(actions,bar,result);list.append(item);
   }

@@ -2,7 +2,7 @@
 
 [Repository home](../README.md) · [User guide](README.md) · [Building](BUILDING.md)
 
-This walkthrough starts with the Windows executable and ends with a verified USB drive or SD card. You can stop after verification if you only want a local copy. The screenshots use a Kia K5 as an example; do not copy its version or market for another head unit.
+This walkthrough starts with the Windows executable and ends with a verified USB drive or SD card. You can stop after downloading if you only want a local copy, or optionally verify it. The screenshots use a Kia K5 as an example; do not copy its version or market for another head unit.
 
 ## Before you start
 
@@ -20,19 +20,19 @@ U.S. examples: [Hyundai](https://update.hyundai.com/US/EN/home) · [Kia](https:/
 
 ![Browse screen with vehicle selection and a firmware package card](images/browse.webp)
 
-## 2. Download and let verification finish
+## 2. Download the firmware
 
 1. Open **Downloads** and select **Start download** for the package, or **Start queued downloads** to work through the queue.
-2. Let downloading, postprocessing, and automatic verification finish. Download and postprocessing can advance together.
+2. Let downloading and postprocessing finish. Download and postprocessing can advance together.
 3. If you need to stop, choose **Pause active download** and wait for the pause to finish. Use **Resume download** or **Retry / resume** when you return. **Stop after current package** lets the current package finish without starting the next one.
 
 ![Downloads screen showing completed and paused firmware packages](images/downloads.webp)
 
-## 3. Verify the downloaded firmware
+## 3. Optional: verify the downloaded firmware
 
-**Firmware must pass verification before it appears in Media Tools.** NUDL GUI checks the files automatically after downloading. If it already passed, go to step 4.
+You do not need to run a manual verification before preparing media. Media Tools automatically verifies the source before formatting and the destination after copying.
 
-To run the check again, open **Verify**, find your download, and select **Verify firmware**. Wait for **Verification passed**. If the check fails, don’t use the files.
+If you only want to check a local copy, open **Verify**, find your download, and select **Verify firmware**. Wait for **Verification passed**. If the check fails, don’t use the files.
 
 ![Verify screen showing a downloaded firmware package and its Verify firmware button](images/verify.webp)
 
@@ -41,14 +41,14 @@ To run the check again, open **Verify**, find your download, and select **Verify
 > [!CAUTION]
 > **Formatting is required. All existing data on the selected volume will be erased.** Use a backed-up removable drive or card. Read the drive letter, label, and capacity in the confirmation dialog before you approve it. Windows requests administrator approval for formatting only.
 
-1. Find the verified package in **Media Tools**. Choose the matching **Media type** and insert the drive or card. Use **Refresh drives** if it doesn’t appear.
+1. Select **Media Tools** on the completed download to open it with that package selected, or choose a completed package from the Media Tools sidebar page. Choose the matching **Media type** and insert the drive or card. Use **Refresh drives** if it doesn’t appear.
 2. Check the selected package, physical drive, and filesystem. For a recognized firmware family, the app selects a filesystem. For an unknown family, use the filesystem documented for your exact head unit. Don't guess or switch formats just to get past an error.
 3. Choose **Prepare USB drive** or **Prepare SD card**, then confirm with **Format and prepare** only after verifying the target.
 4. Approve the Windows UAC prompt if it appears. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
 
-![Media Tools with a verified package, removable drive, filesystem and erase warning](images/media-select.webp)
+![Media Tools with a downloaded package, removable drive, filesystem and erase warning](images/media-select.webp)
 
-*Drive selection before formatting. Your drive letter, size and filesystem may differ.*
+*Drive selection before formatting. Screenshots may show earlier button labels; your drive letter, size and filesystem may differ.*
 
 <details>
 <summary>What copying looks like</summary>

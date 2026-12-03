@@ -11,7 +11,7 @@ Use the [tutorial](TUTORIAL.md) for a full walkthrough. This page explains what 
 | **Browse** | Search the public catalog by market, year, and vehicle. Compare exact package versions and platform details before queuing. |
 | **Downloads** | Start, pause, resume, or retry packages. Check progress and find completed packages. Removing a queue entry doesn’t delete the downloaded files. |
 | **Verify** | Recheck a complete managed download or verify a firmware folder that’s already on your computer. |
-| **Media Tools** | Prepare an eligible removable volume from verified managed firmware. This includes formatting; it isn’t a copy-only tool. |
+| **Media Tools** | Prepare an eligible removable volume from completed managed firmware. This includes formatting; it isn’t a copy-only tool. |
 | **Settings** | [Change the app appearance](#appearance-themes) or choose the folder for future downloads. |
 
 ## Downloads and storage
@@ -27,7 +27,7 @@ Documents/
 ```
 
 - Keep partial files and app-managed metadata in place if you plan to resume. Use **Resume download** or **Retry / resume**, not a new folder for the same job.
-- A successful download is processed and verified automatically. Incomplete managed packages aren’t available in **Verify**; only successfully verified, eligible managed packages appear in **Media Tools**.
+- A successful download is processed automatically. Completed managed packages appear in **Verify** and eligible packages appear in **Media Tools**. Use **Media Tools** on a completed download to preselect it. Manual verification is optional; Media Tools always verifies the source before formatting and the destination after copying.
 - **Save location** or **Restore default** applies after relaunch. Neither action moves existing downloads or changes the storage assigned to existing queue entries.
 
 ## Appearance themes
@@ -58,7 +58,7 @@ In **Settings → Application appearance**, choose a theme. It takes effect imme
 | No vehicles or missing brands | Confirm the market, check the year filter and connection, then select **Refresh catalog**. Not every package is available publicly. |
 | Download stopped or failed | Check the error and free space. Leave partial files in place and use **Retry / resume**. |
 | Verification failed | Don’t install. Check the error, fix missing or damaged files or retry the managed download, then verify again. |
-| A package is missing from Media Tools | Finish the managed download and verify it. A folder verified externally doesn’t become a managed package. |
+| A package is missing from Media Tools | Finish the managed download and reopen Media Tools. Optical media is unsupported. A folder verified externally doesn’t become a managed package. |
 | The USB drive or card is missing | Confirm it has a drive letter and appears in Windows, then select **Refresh drives**. The tool only lists eligible removable volumes. |
 | Formatting requires administrator permissions | For error code 1, approve the Windows administrator prompt on retry. If permissions are managed by your organization, contact its administrator. Recheck the exact target volume before confirming again. |
 | The location still looks unchanged | Restart after **Save location**. Existing jobs and files stay where they were. |

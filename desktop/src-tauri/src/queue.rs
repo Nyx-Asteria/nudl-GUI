@@ -118,7 +118,7 @@ pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
 }
 
 async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> Result<bool, String> {
-    use nudl::{cli::Brand, service::{DownloadRequest, download_firmware_controlled, verify_firmware}};
+    use nudl::{cli::Brand, service::{DownloadRequest, download_firmware_controlled}};
     let brand = match package.brand.as_str() {
         "Kia" => Brand::Kia, "Hyundai" => Brand::Hyundai, "Genesis" => Brand::Genesis,
         _ => return Err("Unknown brand".into()),
@@ -139,8 +139,6 @@ async fn run_package(queue: &Queue, id: u64, package: Package, root:PathBuf) -> 
         Err(e)=>return Err(format!("{e:#}")),
     }
     crate::library::mark_complete(&path)?;
-    verify_firmware(&path, 4, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
-    crate::library::mark_verified(&path)?;
     Ok(true)
 }
 

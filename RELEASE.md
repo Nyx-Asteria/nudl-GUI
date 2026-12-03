@@ -6,14 +6,14 @@ The first desktop release of NUDL GUI brings the original NUDL firmware download
 
 - **Firmware browser:** select your market, filter by model year and search for your vehicle. Inspect exact firmware versions, technical model information and update media.
 - **Download manager:** persistent queue, parallel transfers, pause and resume, retry interrupted downloads, and live progress with speed and estimated time remaining.
-- **Verification:** automatic integrity checks after downloading, plus manual verification of completed packages and existing firmware folders.
+- **Verification:** optional manual integrity checks of completed packages and existing firmware folders; automatic source and destination verification during media preparation.
 - **Media Tools:** prepare removable USB or SD media in one workflow: verify source, quick format, copy and verify destination. Recognized firmware families receive automatic FAT32/exFAT selection. Windows administrator approval is requested for formatting only. Drive identity checks and explicit erase confirmation help prevent selecting the wrong volume.
 - **Personalization:** four independent themes — Kia, Hyundai Light, Hyundai Dark and Genesis — and configurable firmware storage.
 - **Illustrated documentation:** a beginner-friendly walkthrough, user guide and Windows build instructions.
 
 ## Getting started
 
-Download `NUDL-GUI.exe` for Windows x64 from the release assets when published. Windows WebView2 is required. Open the application, select your vehicle's market and exact firmware package, download and verify it, then prepare the required installation media.
+Download `NUDL-GUI.exe` for Windows x64 from the release assets when published. Windows WebView2 is required. Open the application, select your vehicle's market and exact firmware package, download it, then open Media Tools to prepare the required installation media.
 
 [Getting started](docs/TUTORIAL.md) · [User guide](docs/README.md) · [Build from source](docs/BUILDING.md)
 

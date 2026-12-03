@@ -16,9 +16,9 @@
 | Step | In the app | What you get |
 | --- | --- | --- |
 | **01 · Browse** | Pick the vehicle’s market, then filter by year and search by name. | A package card with the full version and available model and media details. |
-| **02 · Download** | Queue one or more packages; pause or resume transfers as needed. | An organized local copy, with automatic verification after processing. |
-| **03 · Verify** | Recheck a managed package or inspect an existing firmware folder. | A clear pass or fail before you use the files. |
-| **04 · Prepare** | Select a verified package and the matching removable USB drive or SD card. | The app verifies the source, formats the selected volume, copies the files, and verifies the destination. |
+| **02 · Download** | Queue one or more packages; pause or resume transfers as needed. | An organized local copy after downloading and processing. |
+| **03 · Verify (optional)** | Recheck a managed package or inspect an existing firmware folder. | A clear pass or fail before you use the files. |
+| **04 · Prepare** | Open Media Tools from a completed download and select the matching removable USB drive or SD card. | The app verifies the source, formats the selected volume, copies the files, and verifies the destination. |
 
 > [!WARNING]
 > **Preparing media erases the selected volume.** Back it up first. A verification pass checks file integrity, not whether the firmware belongs on your head unit. Always match the exact system and market against the manufacturer's instructions.
