@@ -41,3 +41,40 @@ mod tests {
         assert!(safe_segment("DL322.USA.0000.V015.012.260507").is_ok());
     }
 }
+
+#[derive(serde::Serialize,serde::Deserialize)]
+struct Preferences { root: PathBuf }
+pub struct Storage(pub PathBuf);
+impl Storage {
+    pub fn open(app:&tauri::AppHandle)->Result<Self,String>{
+        let file=app.path().app_data_dir().map_err(|e|e.to_string())?.join("storage.json");
+        let root=match std::fs::read(file){
+            Ok(data)=>serde_json::from_slice::<Preferences>(&data).map_err(|e|e.to_string())?.root,
+            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>app.path().document_dir().map_err(|e|e.to_string())?.join("NUDL-GUI"),
+            Err(e)=>return Err(e.to_string()),
+        };
+        if !root.is_absolute(){return Err("Storage root must be absolute".into());}
+        Ok(Self(root))
+    }
+}
+pub fn root(app:&tauri::AppHandle)->PathBuf {app.state::<Storage>().0.clone()}
+#[tauri::command]
+pub fn storage_current(app:tauri::AppHandle)->String{root(&app).to_string_lossy().into_owned()}
+/// Stage a location for next launch so running operations cannot change roots.
+#[tauri::command]
+pub fn storage_set(app:tauri::AppHandle, location:Option<String>)->Result<String,String>{
+    use std::io::Write;
+    let path=match location {
+        Some(s)=>PathBuf::from(s),
+        None=>app.path().document_dir().map_err(|e|e.to_string())?.join("NUDL-GUI"),
+    };
+    if !path.is_absolute(){return Err("Enter an absolute directory path".into());}
+    std::fs::create_dir_all(&path).map_err(|e|e.to_string())?;
+    let path=path.canonicalize().map_err(|e|e.to_string())?;
+    let dir=app.path().app_data_dir().map_err(|e|e.to_string())?;
+    let mut tmp=tempfile::NamedTempFile::new_in(&dir).map_err(|e|e.to_string())?;
+    let data=serde_json::to_vec(&Preferences{root:path.clone()}).map_err(|e|e.to_string())?;
+    tmp.write_all(&data).and_then(|_|tmp.as_file().sync_all()).map_err(|e|e.to_string())?;
+    tmp.persist(dir.join("storage.json")).map_err(|e|e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}

@@ -125,10 +125,12 @@ async fn run_package(app: &tauri::AppHandle, queue: &Queue, id: u64, package: Pa
     let version = package.versions.first().ok_or("Missing version")?;
     let path = crate::storage::package_path(&root, &package.brand, &package.name, version)?;
     let _ownership = crate::ownership::reserve(&root, &path, &package)?;
+    crate::library::clear_verified(&path)?;
     let request = DownloadRequest { brand, region:package.region, model_id:package.model_id,
         name:package.name, versions:package.versions, concurrency:4, retries:3, keep_raw:false };
     download_firmware(&request, &path, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
     verify_firmware(&path, 4, |event| queue.progress(id,event)).await.map_err(|e| format!("{e:#}"))?;
+    crate::library::mark_verified(&path)?;
     Ok(())
 }
 

@@ -4,6 +4,8 @@
 mod storage;
 mod queue;
 mod ownership;
+mod library;
+mod external;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
@@ -14,13 +16,15 @@ fn main() {
     rustls::crypto::ring::default_provider().install_default()
         .expect("initialize TLS provider");
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             use tauri::Manager;
             let queue=queue::Queue::open(app.path().app_data_dir()?).map_err(std::io::Error::other)?;
             app.manage(queue);
+            app.manage(storage::Storage::open(app.handle()).map_err(std::io::Error::other)?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start])
+        .invoke_handler(tauri::generate_handler![catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, library::library_list, library::library_verify, external::choose_folder, external::external_verify])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
