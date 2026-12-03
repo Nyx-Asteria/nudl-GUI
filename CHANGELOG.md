@@ -1,3 +1,15 @@
+# NUDL GUI changelog
+
+## 1.0.0 — initial desktop release (pending final validation)
+
+- Windows x64 desktop frontend using the shared NUDL engine.
+- Searchable vehicle catalog, persistent resumable downloads, automatic and manual verification.
+- Mandatory removable-media formatting, copying and destination verification, with on-demand UAC and progress telemetry.
+- Four themes, configurable storage and illustrated documentation.
+- Upstream CLI success messages and USB exFAT guidance integrated from issue #78.
+
+## Upstream NUDL history
+
 <!--
     When adding new changelog entries, use [Issue #0] to link to issues and
     [PR #0] to link to pull requests. Then run:
@@ -6,10 +18,6 @@
 
     to update the actual links at the bottom of the file.
 -->
-
-### Unreleased
-
-* Add success message to `nudl download` and `nudl verify` ([Issue #78])
 
 ### Version 1.3.0
 
@@ -156,7 +164,6 @@
 [Issue #45]: https://github.com/chenxiaolong/nudl/issues/45
 [Issue #50]: https://github.com/chenxiaolong/nudl/issues/50
 [Issue #68]: https://github.com/chenxiaolong/nudl/issues/68
-[Issue #78]: https://github.com/chenxiaolong/nudl/issues/78
 [PR #1]: https://github.com/chenxiaolong/nudl/pull/1
 [PR #2]: https://github.com/chenxiaolong/nudl/pull/2
 [PR #3]: https://github.com/chenxiaolong/nudl/pull/3

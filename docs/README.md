@@ -1,31 +1,66 @@
-# NUDL GUI documentation
+# NUDL GUI user guide
 
-[Home](../README.md) · [Tutorial](TUTORIAL.md) · [Building](BUILDING.md) · [CLI](CLI.md)
+[Repository home](../README.md) · [First-download tutorial](TUTORIAL.md) · [Building](BUILDING.md) · [CLI](CLI.md)
 
-## Application guide
+Use the [tutorial](TUTORIAL.md) for a full walkthrough. This page explains what each screen does and how to recover when a step doesn’t go as expected.
 
-| Page | Purpose |
+## Which screen do I need?
+
+| Screen | Use it to… |
 | --- | --- |
-| Browse | Explicit market selection, model year and searchable vehicle catalog. Review technical model, version and media type. |
-| Downloads | Persistent queue, active transfers and completed local firmware. Remove from queue removes the record, not the downloaded files. |
-| Verify | Recheck completed managed packages or select an external firmware directory. |
-| Media Tools | Prepare removable media: verify, quick format, copy and verify again. |
-| Settings | Choose appearance and storage location. Storage changes apply next launch; existing files and queued paths are not moved. |
+| **Browse** | Search the public catalog by market, year, and vehicle. Compare exact package versions and platform details before queuing. |
+| **Downloads** | Start, pause, resume, or retry packages. Check progress and find completed packages. Removing a queue entry doesn’t delete the downloaded files. |
+| **Verify** | Recheck a complete managed download or verify a firmware folder that’s already on your computer. |
+| **Media Tools** | Prepare an eligible removable volume from verified managed firmware. This includes formatting; it isn’t a copy-only tool. |
+| **Settings** | [Change the app appearance](#appearance-themes) or choose the folder for future downloads. |
 
-## Storage and recovery
+## Downloads and storage
 
-Default: `Documents/NUDL-GUI/<brand>/<vehicle>/<firmware version>/`. Keep the managed metadata beside package directories. Pause waits for active workers; resume uses retained partial files. An interrupted application session may be shown as failed; retry to resume. Automatic verification follows successful download and postprocessing. A failed verification must be resolved before export.
+Packages are organized by default under:
 
-## Media safety
+```text
+Documents/
+└── NUDL-GUI/
+    └── <brand>/
+        └── <vehicle>/
+            └── <firmware version>/
+```
 
-Media preparation requires formatting the selected removable volume, permanently erasing its existing data. Back up the drive first. Windows system and boot disks are excluded. Confirm the exact drive, firmware, media type and filesystem before proceeding. Known firmware families receive filesystem recommendations; unknown families require manual selection using official guidance. Capacity is checked before formatting. Windows may require administrator permissions. A failed copy can leave partial files; retry only after reviewing the error. Verification checks integrity, not vehicle compatibility. Windows is the only supported desktop platform for 1.0.0.
+- Keep partial files and app-managed metadata in place if you plan to resume. Use **Resume download** or **Retry / resume**, not a new folder for the same job.
+- A successful download is processed and verified automatically. Incomplete managed packages aren’t available in **Verify**; only successfully verified, eligible managed packages appear in **Media Tools**.
+- **Save location** or **Restore default** applies after relaunch. Neither action moves existing downloads or changes the storage assigned to existing queue entries.
+
+## Appearance themes
+
+In **Settings → Application appearance**, choose a theme. It takes effect immediately and only changes how the app looks. You can browse and download firmware for any supported brand with any theme.
+
+| Kia (default) | Hyundai Light |
+| --- | --- |
+| ![Firmware Browser in Kia theme](images/browse.webp) | ![Firmware Browser in Hyundai Light theme](images/theme-hyundai-light.webp) |
+| **Hyundai Dark** | **Genesis** |
+| ![Firmware Browser in Hyundai Dark theme](images/theme-hyundai-dark.webp) | ![Firmware Browser in Genesis theme](images/theme-genesis.webp) |
+
+## Media preparation
+
+| Check | What to do |
+| --- | --- |
+| **Compatibility** | Match the vehicle's market and exact head unit against the manufacturer’s update guide. Verification checks files and does not establish compatibility. |
+| **Drive selection** | Use an eligible USB drive or SD card. System and boot volumes are excluded. Some external disks won’t appear if Windows reports them as fixed rather than removable. |
+| **Filesystem** | Use the app’s selection for known families and the official guide for unknown ones. FAT32 and exFAT are supported in Media Tools; Windows and individual file sizes can impose limits. |
+| **Capacity** | Follow the manufacturer’s capacity requirements and leave room for the package and filesystem overhead. There isn’t one safe size for every system. |
+| **Format** | Back up the selected volume and confirm its letter, label, and capacity. Formatting is mandatory. Approve the Windows UAC prompt when the app requests permission to format. |
+| **Completion** | Wait for destination verification and **Preparation complete**. Safely eject before unplugging. A failed preparation can leave incomplete media. |
 
 ## Troubleshooting
 
-- Empty catalog: confirm market, network connectivity and refresh.
-- Interrupted download: retry or resume without deleting partial files.
-- Verification failure: do not install; retry download or verify again after correcting the issue.
-- Missing media package: complete and successfully verify it first; confirm the current storage location.
-- Storage changes: restart the app to apply the new location.
+| What you see | What to try |
+| --- | --- |
+| No vehicles or missing brands | Confirm the market, check the year filter and connection, then select **Refresh catalog**. Not every package is available publicly. |
+| Download stopped or failed | Check the error and free space. Leave partial files in place and use **Retry / resume**. |
+| Verification failed | Don’t install. Check the error, fix missing or damaged files or retry the managed download, then verify again. |
+| A package is missing from Media Tools | Finish the managed download and verify it. A folder verified externally doesn’t become a managed package. |
+| The USB drive or card is missing | Confirm it has a drive letter and appears in Windows, then select **Refresh drives**. The tool only lists eligible removable volumes. |
+| Formatting requires administrator permissions | For error code 1, approve the Windows administrator prompt on retry. If permissions are managed by your organization, contact its administrator. Recheck the exact target volume before confirming again. |
+| The location still looks unchanged | Restart after **Save location**. Existing jobs and files stay where they were. |
 
-[Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues) with OS, app version and reproducible steps. Redact usernames, paths and credentials from logs.
+[Report an issue](https://github.com/Nyx-Asteria/nudl-GUI/issues) with your NUDL GUI build, Windows version, screen, and reproducible steps. Remove usernames, private paths, VINs and credentials from screenshots or logs.
