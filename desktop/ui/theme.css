@@ -111,3 +111,5 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .media-panel > .media-warning { padding:10px }
 
 .media-metrics { font-variant-numeric:tabular-nums; color:var(--secondary) }
+
+.title-version { font-weight:400; color:var(--secondary) }
