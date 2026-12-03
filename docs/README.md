@@ -12,7 +12,7 @@ Use the [tutorial](TUTORIAL.md) for a full walkthrough. This page explains what 
 | **Downloads** | Start, pause, resume, or retry packages. Check progress and find completed packages. Removing a queue entry doesn’t delete the downloaded files. |
 | **Verify** | Recheck a complete managed download or verify a firmware folder that’s already on your computer. |
 | **Media Tools** | Prepare an eligible removable volume from verified managed firmware. This includes formatting; it isn’t a copy-only tool. |
-| **Settings** | Change the app appearance or choose the folder for future downloads. |
+| **Settings** | [Change the app appearance](#appearance-themes) or choose the folder for future downloads. |
 
 ## Downloads and storage
 
@@ -29,7 +29,16 @@ Documents/
 - Keep partial files and app-managed metadata in place if you plan to resume. Use **Resume download** or **Retry / resume**, not a new folder for the same job.
 - A successful download is processed and verified automatically. Incomplete managed packages aren’t available in **Verify**; only successfully verified, eligible managed packages appear in **Media Tools**.
 - **Save location** or **Restore default** applies after relaunch. Neither action moves existing downloads or changes the storage assigned to existing queue entries.
-- The color theme changes the interface only; it doesn’t change downloads or limit you to one vehicle brand.
+
+## Appearance themes
+
+In **Settings → Application appearance**, choose a theme. It takes effect immediately and only changes how the app looks. You can browse and download firmware for any supported brand with any theme.
+
+| Kia (default) | Hyundai Light |
+| --- | --- |
+| ![Firmware Browser in Kia theme](images/browse.webp) | ![Firmware Browser in Hyundai Light theme](images/theme-hyundai-light.webp) |
+| **Hyundai Dark** | **Genesis** |
+| ![Firmware Browser in Hyundai Dark theme](images/theme-hyundai-dark.webp) | ![Firmware Browser in Genesis theme](images/theme-genesis.webp) |
 
 ## Media preparation
 
