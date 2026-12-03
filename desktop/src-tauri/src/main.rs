@@ -28,6 +28,9 @@ fn open_resource(app: tauri::AppHandle, resource: String) -> Result<(), String> 
 }
 
 #[tauri::command]
+fn app_version() -> &'static str { env!("CARGO_PKG_VERSION") }
+
+#[tauri::command]
 fn window_action(window: tauri::WebviewWindow, action: String) -> Result<(), String> {
     match action.as_str() {
         "drag" => window.start_dragging(),
@@ -66,7 +69,7 @@ fn main() {
                 if usb::preparation_active() { api.prevent_close(); }
             }
         })
-        .invoke_handler(tauri::generate_handler![window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
+        .invoke_handler(tauri::generate_handler![app_version, window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }

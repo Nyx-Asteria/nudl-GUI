@@ -60,3 +60,5 @@ for(const link of document.querySelectorAll('[data-resource]'))link.onclick=asyn
 const windowAction=action=>window.__TAURI__.core.invoke('window_action',{action}).catch(e=>{document.querySelector('#footer-status').textContent=String(e)});
 for(const button of document.querySelectorAll('[data-window]'))button.onclick=()=>windowAction(button.dataset.window);
 document.querySelector('#drag-region').onmousedown=e=>{if(e.button===0)windowAction('drag')};
+
+window.__TAURI__.core.invoke("app_version").then(version=>{document.querySelector("#title-version").textContent=" • "+version;document.title="NUDL GUI • "+version;}).catch(console.error);
