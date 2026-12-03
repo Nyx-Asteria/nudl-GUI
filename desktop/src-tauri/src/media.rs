@@ -20,7 +20,7 @@ $items=@(Get-Volume | Where-Object { $_.DriveType -eq 'Removable' -and $_.DriveL
  $v=$_
  $p=Get-Partition -DriveLetter $v.DriveLetter
  $d=Get-Disk -Number $p.DiskNumber
- if ($d.BusType -in @('USB','SD','MMC') -and !$d.IsBoot -and !$d.IsSystem -and !$d.IsReadOnly -and !$d.IsOffline -and $d.UniqueId -and $v.UniqueId -and $v.DriveLetter -ne $env:SystemDrive.Substring(0,1)) {
+ if (!$p.IsBoot -and !$p.IsSystem -and $d.BusType -in @('USB','SD','MMC') -and !$d.IsBoot -and !$d.IsSystem -and !$d.IsReadOnly -and !$d.IsOffline -and $d.UniqueId -and $v.UniqueId -and $v.DriveLetter -ne $env:SystemDrive.Substring(0,1)) {
   [pscustomobject]@{letter=[string]$v.DriveLetter;label=[string]$v.FileSystemLabel;filesystem=[string]$v.FileSystem;capacity=[uint64]$v.Size;volume_id=[string]$v.UniqueId;disk_id=[string]$d.UniqueId}
  }
 })

@@ -32,6 +32,8 @@ fn copy_empty(source:&Path,dest:&Path,progress:impl Fn(CopyProgress))->Result<()
     if fs2::available_space(dest).map_err(|e|e.to_string())?<total{return Err("Insufficient destination space".into());}
     let mut done=0;let mut buf=vec![0u8;1024*1024];progress(CopyProgress{done,total});
     for (relative,_) in files {
+        let first=relative.components().next().ok_or("Empty firmware path")?.as_os_str();
+        if first.eq_ignore_ascii_case("System Volume Information")||first.eq_ignore_ascii_case("$RECYCLE.BIN"){return Err("Firmware conflicts with reserved Windows directory".into());}
         let target=dest.join(&relative);
         fs::create_dir_all(target.parent().ok_or("Missing parent")?).map_err(|e|e.to_string())?;
         let mut input=fs::File::open(source.join(relative)).map_err(|e|e.to_string())?;
@@ -41,25 +43,6 @@ fn copy_empty(source:&Path,dest:&Path,progress:impl Fn(CopyProgress))->Result<()
     }
     Ok(())
 }
-#[tauri::command]
-pub async fn usb_export(app:tauri::AppHandle,package:Package,destination:String,progress:tauri::ipc::Channel<CopyProgress>)->Result<(),String>{
-    let root=crate::storage::root(&app);
-    let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package).ok_or("Unknown managed package")?;
-    let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
-    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.verified){return Err("Verify firmware successfully before exporting".into());}
-    let dest=PathBuf::from(destination);
-    if !dest.is_absolute()||!dest.is_dir(){return Err("Choose an existing empty destination folder".into());}
-    let dest=dest.canonicalize().map_err(|e|e.to_string())?;
-    let root=root.canonicalize().map_err(|e|e.to_string())?;
-    if dest.starts_with(&root)||root.starts_with(&dest){return Err("Destination overlaps managed storage".into());}
-    check_destination(&dest)?;
-    nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed: {e:#}"))?;
-    let source=entry.path;
-    let target=dest.clone();
-    tauri::async_runtime::spawn_blocking(move||copy_empty(&source,&target,|p|{let _=progress.send(p);})).await.map_err(|e|e.to_string())??;
-    nudl::service::verify_firmware(&dest,4,|_|{}).await.map_err(|e|format!("Destination verification failed; copied files remain: {e:#}"))
-}
-
 #[cfg(test)]
 mod destination_tests {
     use super::*;
@@ -109,6 +92,10 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
         if path.canonicalize().map_err(|e|e.to_string())?.starts_with(&canonical){return Err("Destination contains application files".into());}
     }
     let mut files=Vec::new();inventory(&entry.path,&entry.path,&mut files)?;
+    for (relative,_) in &files {
+        let first=relative.components().next().ok_or("Empty firmware path")?.as_os_str();
+        if first.eq_ignore_ascii_case("System Volume Information")||first.eq_ignore_ascii_case("$RECYCLE.BIN"){return Err("Firmware conflicts with reserved Windows directory".into());}
+    }
     crate::media::validate_capacity(&drive,&filesystem,&files)?;
     let selected=drive.clone();
     if !tauri::async_runtime::spawn_blocking(move||crate::media::discover().map(|ds|ds.contains(&selected))).await.map_err(|e|e.to_string())??{return Err("Drive changed; refresh and confirm again".into());}
