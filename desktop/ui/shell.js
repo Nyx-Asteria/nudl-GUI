@@ -1,3 +1,4 @@
+import { mountDownloads } from './downloads.js';
 import { mountBrowser, invalidateBrowser } from './browser.js';
 const pages = ['Browse','Downloads','Library','Verify','USB Tools','Settings'];
 const nav = document.querySelector('nav');
@@ -13,6 +14,8 @@ function show(page) {
  const title = document.createElement('h1'); title.textContent = page === 'Browse' ? 'Firmware browser' : page; content.append(title);
  if (page === 'Browse') {
    mountBrowser(content); return;
+ } else if (page === 'Downloads') {
+   mountDownloads(content); return;
  } else if (page === 'Settings') {
    const label=document.createElement('label'); label.textContent='Application appearance';
    const select=document.createElement('select');
