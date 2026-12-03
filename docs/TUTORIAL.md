@@ -46,6 +46,8 @@ If you only want to check a local copy, open **Verify**, find your download, and
 3. Choose **Prepare USB drive** or **Prepare SD card**, then confirm with **Format and prepare** only after verifying the target.
 4. Approve the Windows UAC prompt if it appears. Keep the app open and wait for **Preparation complete**. The sequence is source verification → format → copy → destination verification. If any step fails, don’t use the media. Safely eject it in Windows after success.
 
+**If preparation fails or you decline the Windows administrator prompt:** the drive selection is cleared. Read the error and resolve its cause, select **Refresh drives**, choose the intended drive again, check the filesystem and confirm the erase warning before retrying. Do not use partially prepared media.
+
 ![Media Tools with a downloaded package, removable drive, filesystem and erase warning](images/media-select.webp)
 
 *Drive selection before formatting. Screenshots may show earlier button labels; your drive letter, size and filesystem may differ.*
