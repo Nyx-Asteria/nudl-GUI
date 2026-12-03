@@ -14,10 +14,9 @@ U.S. examples: [Hyundai](https://update.hyundai.com/US/EN/home) · [Kia](https:/
 
 ## 1. Find the exact package
 
-1. Open **Browse**. Set **Country / Region** and, if useful, **Model year**.
-2. Type in **Vehicle**, or use the arrow next to the search box. Select the matching vehicle from the list.
-3. Check the full firmware version, platform code, technical model and **Update media** when shown. Two entries with the same marketing name can target different systems. If the package card lists several versions together, they belong to that catalog package.
-4. Choose **Add to downloads** on the correct card. **Added to queue** confirms it was queued; it hasn't started yet.
+1. In **Browse**, select your country or region and model year. Then search for your vehicle or select it from the **Vehicle** dropdown.
+2. Check the full firmware version, platform code, technical model and **Update media** when shown. Two entries with the same marketing name can target different systems. If the package card lists several versions together, they belong to that catalog package.
+3. Choose **Add to downloads** on the correct card. **Added to queue** confirms it was queued; it hasn't started yet.
 
 ![Browse screen with vehicle selection and a firmware package card](images/browse.webp)
 
