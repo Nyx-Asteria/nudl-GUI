@@ -9,7 +9,7 @@
 | Browse | Explicit market selection, model year and searchable vehicle catalog. Review technical model, version and media type. |
 | Downloads | Persistent queue, active transfers and completed local firmware. Remove from queue removes the record, not the downloaded files. |
 | Verify | Recheck completed managed packages or select an external firmware directory. |
-| Media Tools | Copy a verified managed package to an empty destination and verify the copy. |
+| Media Tools | Prepare removable media: verify, quick format, copy and verify again. |
 | Settings | Choose appearance and storage location. Storage changes apply next launch; existing files and queued paths are not moved. |
 
 ## Storage and recovery
@@ -18,7 +18,7 @@ Default: `Documents/NUDL-GUI/<brand>/<vehicle>/<firmware version>/`. Keep the ma
 
 ## Media safety
 
-The destination must be empty except for recognized Windows system folders. The application does not format media, detect physical removable drives, or burn optical discs. Confirm the manufacturer's required filesystem, capacity and media type yourself. Copying never intentionally overwrites existing files. A failed copy can leave partial files; inspect the destination before retrying. Verification checks integrity, not vehicle compatibility.
+Media preparation requires formatting the selected removable volume, permanently erasing its existing data. Back up the drive first. Windows system and boot disks are excluded. Confirm the exact drive, firmware, media type and filesystem before proceeding. Known firmware families receive filesystem recommendations; unknown families require manual selection using official guidance. Capacity is checked before formatting. Windows may require administrator permissions. A failed copy can leave partial files; retry only after reviewing the error. Verification checks integrity, not vehicle compatibility. Windows is the only supported desktop platform for 1.0.0.
 
 ## Troubleshooting
 

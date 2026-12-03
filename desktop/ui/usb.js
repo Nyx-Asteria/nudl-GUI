@@ -1,22 +1,23 @@
 export async function mountUsb(content){
  const make=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e};
- const panel=make('section');panel.className='firmware-item';content.append(panel);
+ const panel=make('section');panel.className='firmware-item media-panel';content.append(panel);
  const select=make('select'),drive=make('select'),media=make('select'),fs=make('select'),refresh=make('button','Refresh drives'),start=make('button','Prepare USB drive'),status=make('p'),warning=make('p'),details=make('p'),bar=make('progress');
  const label=(text,control)=>{const l=make('label',text);l.append(control);return l};
  const driveLabel=label('Select USB drive',drive);
  for(const kind of ['USB','SD'])media.add(new Option(kind==='USB'?'USB drive':'SD card',kind));
  fs.add(new Option('Select filesystem',''));for(const kind of ['exFAT','FAT32'])fs.add(new Option(kind,kind));
  const row=make('div');row.className='actions';row.append(refresh);
- warning.setAttribute('role','note');status.setAttribute('role','status');bar.hidden=true;start.disabled=true;
+ warning.className='media-warning';warning.setAttribute('role','note');status.setAttribute('role','status');bar.hidden=true;start.disabled=true;
  panel.append(label('Verified firmware',select),label('Media type',media),driveLabel,row,details,label('Filesystem',fs),make('p','Quick format is required. Firmware is verified before formatting and after copying.'),warning,start,bar,status);
- const dialog=make('dialog'),message=make('p'),cancel=make('button','Cancel'),erase=make('button','Format and prepare');dialog.append(make('h2','Confirm drive formatting'),message,cancel,erase);panel.append(dialog);
+ const dialog=make('dialog'),message=make('p'),cancel=make('button','Cancel'),erase=make('button','Format and prepare');const dialogActions=make('div');dialogActions.className='actions';dialogActions.append(cancel,erase);dialog.append(make('h2','Confirm drive formatting'),message,dialogActions);panel.append(dialog);
  let entries=[],drives=[],busy=false,expected=null,revision=0,pending=null,recommending=false;
  const invoke=window.__TAURI__.core.invoke;
  const selected=()=>drive.value===''?undefined:drives[Number(drive.value)];
  const kind=()=>media.value==='SD'?'SD card':'USB drive';
  const update=()=>{
   const d=selected();driveLabel.firstChild.textContent='Select '+kind();start.textContent='Prepare '+kind();
-  details.textContent=d?d.letter+': · '+(d.label||'Unlabeled')+' · '+(d.capacity/1e9).toFixed(1)+' GB · '+(d.filesystem||'Unknown filesystem'):'No removable drive selected';
+  const capacityHint=d&&expected==='exFAT'&&media.value==='USB'&&d.capacity<64e9?' · Check manufacturer capacity guidance (many newer systems recommend 64 GB).':'';
+  details.textContent=d?d.letter+': · '+(d.label||'Unlabeled')+' · '+(d.capacity/1e9).toFixed(1)+' GB · '+(d.filesystem||'Unknown filesystem')+capacityHint:'No removable drive selected';
   warning.textContent=d?'WARNING: All existing data on '+d.letter+': will be erased.':'Select a removable drive to continue.';
   start.disabled=busy||recommending||!d||!entries.length||!fs.value;
   fs.disabled=busy||recommending||!!expected;refresh.disabled=busy;select.disabled=media.disabled=drive.disabled=busy;

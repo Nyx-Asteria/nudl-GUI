@@ -10,7 +10,7 @@ NUDL GUI is an unofficial desktop frontend for [NUDL](https://github.com/chenxia
 
 | Browse | Downloads | Verify | Media Tools |
 | --- | --- | --- | --- |
-| Search by market, year and vehicle | Queue, pause and resume transfers | Check managed or external firmware | Copy verified packages to empty USB or SD media |
+| Search by market, year and vehicle | Queue, pause and resume transfers | Check managed or external firmware | Format, copy and verify removable USB or SD media |
 
 - Parallel downloads with progress, speed and estimated time remaining.
 - Persistent queue and organized local firmware storage.
@@ -31,8 +31,8 @@ NUDL GUI is an unofficial desktop frontend for [NUDL](https://github.com/chenxia
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Application build and initial physical testing confirmed |
-| Linux | Source support; desktop validation pending |
-| macOS | Source support; desktop validation pending |
+| Linux | Planned after 1.0.0 |
+| macOS | Planned after 1.0.0 |
 
 > NUDL GUI only accesses firmware publicly available without signing in. A matching vehicle name does not establish firmware compatibility. Follow the manufacturer's vehicle-specific update instructions. This application does not install firmware in the vehicle.
 
