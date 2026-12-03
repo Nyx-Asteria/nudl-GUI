@@ -55,7 +55,7 @@ If you only want to check a local copy, open **Verify**, find your download, and
 
 ![Media Tools status and progress bar while firmware is copying](images/media-copy.webp)
 
-Copying is still in progress. The app reports percentage, transferred size, speed and estimated time remaining. You can use other pages during preparation. Screenshots may show an earlier layout. Wait for destination verification and **Preparation complete** before ejecting.
+Copying is still in progress. The app reports percentage, processed size, speed and estimated time remaining during source verification, copying and destination verification. Formatting displays an indeterminate indicator. You can use other pages during preparation. Screenshots may show an earlier layout. Wait for destination verification and **Preparation complete** before ejecting.
 
 </details>
 

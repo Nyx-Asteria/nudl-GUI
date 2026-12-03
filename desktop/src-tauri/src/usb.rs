@@ -63,6 +63,53 @@ mod destination_tests {
 #[derive(Clone,Serialize)]
 pub struct PreparationProgress { pub phase:&'static str,pub done:u64,pub total:u64 }
 
+// Convert the verifier's delta events into phase-local cumulative byte progress.
+#[derive(Default)]
+struct VerifyProgress { done:u64,total:u64 }
+impl VerifyProgress {
+    fn apply(&mut self,event:nudl::service::Progress) {
+        match event {
+            nudl::service::Progress::VerifyTotal(n)=>self.total=n,
+            nudl::service::Progress::VerifyDelta(n)=>self.done=self.done.saturating_add(n),
+            _=>{},
+        }
+    }
+}
+
+async fn verify_with_progress(path:&Path,phase:&'static str,progress:&tauri::ipc::Channel<PreparationProgress>)->anyhow::Result<()>{
+    let mut counts=VerifyProgress::default();
+    let mut last=std::time::Instant::now();
+    let result=nudl::service::verify_firmware(path,4,|event|{
+        let is_total=matches!(&event,nudl::service::Progress::VerifyTotal(_));
+        counts.apply(event);
+        if is_total||last.elapsed()>=std::time::Duration::from_millis(250){
+            let _=progress.send(PreparationProgress{phase,done:counts.done,total:counts.total});
+            last=std::time::Instant::now();
+        }
+    }).await;
+    let _=progress.send(PreparationProgress{phase,done:counts.done,total:counts.total});
+    result
+}
+
+#[cfg(test)]
+mod verify_progress_tests {
+    use super::*;
+    use nudl::service::Progress::*;
+    #[test]
+    fn accumulates_deltas_and_keeps_phases_independent(){
+        let mut source=VerifyProgress::default();
+        source.apply(VerifyTotal(100));
+        source.apply(VerifyDelta(30));
+        source.apply(DownloadDelta(90));
+        source.apply(VerifyDelta(70));
+        assert_eq!((source.done,source.total),(100,100));
+        let mut destination=VerifyProgress::default();
+        destination.apply(VerifyDelta(5));
+        destination.apply(VerifyTotal(80));
+        assert_eq!((destination.done,destination.total),(5,80));
+    }
+}
+
 static PREPARING:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 pub fn preparation_active()->bool { PREPARING.load(std::sync::atomic::Ordering::Acquire) }
 struct PreparationGuard;
@@ -105,7 +152,7 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
     let report=|phase,done,total|{let _=progress.send(PreparationProgress{phase,done,total});};
     report("verifying_source",0,0);
     crate::library::clear_verified(&entry.path)?;
-    nudl::service::verify_firmware(&entry.path,4,|_|{}).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
+    verify_with_progress(&entry.path,"verifying_source",&progress).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
     crate::library::mark_verified(&entry.path)?;
     report("formatting",0,0);
     let source=entry.path;
@@ -121,7 +168,7 @@ pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::med
         Ok::<PathBuf,String>(target)
     }).await.map_err(|e|e.to_string())??;
     report("verifying_destination",0,0);
-    nudl::service::verify_firmware(&prepared_root,4,|_|{}).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
+    verify_with_progress(&prepared_root,"verifying_destination",&progress).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
     report("complete",1,1);
     Ok(())
 }
