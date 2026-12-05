@@ -32,6 +32,8 @@ pub enum Error {
     InvalidVerFileCount,
     #[error("Invalid .ver file: {0:?}")]
     InvalidVerFile(String, #[source] version::Error),
+    #[error("No firmware files to verify")]
+    NoFirmwareFiles,
     #[error("Failed to open file: {0:?}")]
     OpenFile(String, #[source] io::Error),
     #[error("Failed to read file: {0:?}")]
@@ -203,6 +205,9 @@ impl Verifier {
 
     pub async fn verify(&self) -> Result<()> {
         let info = self.read_version_file().await?;
+        if info.entries.is_empty() {
+            return Err(Error::NoFirmwareFiles);
+        }
 
         let mut entries = VecDeque::from(info.entries);
         let total_size = entries.iter().map(|e| e.size).sum();
@@ -264,5 +269,30 @@ impl Verifier {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[tokio::test]
+    async fn rejects_header_only_version_file() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("nudl-verify-{}-{unique}", std::process::id()));
+        fs::create_dir(&dir).await.unwrap();
+        fs::write(dir.join("firmware.ver"), "+|update|firmware|K|id|mcode|1\n")
+            .await
+            .unwrap();
+
+        let (verifier, _progress) = Verifier::new(dir.clone(), 1);
+        let result = verifier.verify().await;
+
+        fs::remove_dir_all(dir).await.unwrap();
+        assert!(matches!(result, Err(Error::NoFirmwareFiles)));
     }
 }
