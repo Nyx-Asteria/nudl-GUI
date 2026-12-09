@@ -8,6 +8,7 @@ mod library;
 mod external;
 mod usb;
 mod media;
+mod operations;
 
 #[tauri::command]
 async fn catalog(region: Option<String>) -> Result<Vec<nudl::catalog::BrandCatalog>, String> {
