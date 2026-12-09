@@ -597,21 +597,24 @@ impl Downloader {
         while let Some(cd_entry) = entries.next_entry().context("Failed to list zip entries")? {
             let path = cd_entry.file_path();
             let path = str::from_utf8(path.as_bytes())
-                .with_context(|| format!("Non-UTF-8 zip entry path: {path:?}"))?;
+                .map_err(|_| CorruptSplit(format!("Non-UTF-8 zip entry path: {path:?}")))?;
 
             if path == file_info.name {
+                if entry_info.is_some() {
+                    return Err(CorruptSplit(format!("Duplicate zip entry: {path:?}")).into());
+                }
                 entry_info = Some((
                     cd_entry.wayfinder(),
                     cd_entry.compression_method(),
                     cd_entry.crc32(),
                 ));
             } else {
-                bail!("Unexpected zip entry: {path:?}");
+                return Err(CorruptSplit(format!("Unexpected zip entry: {path:?}")).into());
             }
         }
 
         let Some((wayfinder, compression_method, crc32)) = entry_info else {
-            bail!("Missing zip entry: {}", file_info.name);
+            return Err(CorruptSplit(format!("Missing zip entry: {}", file_info.name)).into());
         };
 
         let entry = zip
@@ -634,6 +637,8 @@ impl Downloader {
             c => bail!("Unsupported zip compression method: {c:?}"),
         };
         let mut reader = entry.verifying_reader(reader);
+        let mut extracted_size = 0u64;
+        let mut extracted_crc = Hasher::new();
 
         let extract_path = format!("{}.{EXTRACT_EXT}", file_info.name);
         let mut file = directory
@@ -658,6 +663,11 @@ impl Downloader {
                 break;
             }
 
+            extracted_size = extracted_size.checked_add(n as u64).ok_or_else(|| CorruptSplit("Extracted size overflow".into()))?;
+            if extracted_size > file_info.size {
+                return Err(CorruptSplit(format!("Extracted data exceeds expected size: {}", file_info.path())).into());
+            }
+            extracted_crc.update(&buf[..n]);
             file.write_all(&buf[..n])
                 .with_context(|| format!("Failed to write data: {extract_path}"))?;
 
@@ -668,6 +678,10 @@ impl Downloader {
 
         check_cancel(cancel_signal)?;
 
+        let digest = extracted_crc.finalize();
+        if extracted_size != file_info.size || digest != file_info.crc32 {
+            return Err(CorruptSplit(format!("Extracted size or CRC32 mismatch: {}", file_info.path())).into());
+        }
         file.sync_all()
             .with_context(|| format!("Failed to sync data: {extract_path}"))?;
 
@@ -925,5 +939,46 @@ impl Downloader {
             return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "Download paused after draining active workers").into());
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    struct Temp(std::path::PathBuf);
+    impl Drop for Temp {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    fn fixture() -> (Temp, Dir) {
+        let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("nudl-recovery-{}-{unique}", std::process::id()));
+        std::fs::create_dir(&path).unwrap();
+        let dir = Dir::open_ambient_dir(&path, cap_std::ambient_authority()).unwrap();
+        (Temp(path), dir)
+    }
+    #[test]
+    fn finalized_file_checks_size_crc_and_cancellation() {
+        let (_temp, dir) = fixture();
+        let path = Path::new("firmware.bin");
+        dir.write(path, b"valid").unwrap();
+        let cancel = AtomicBool::new(false);
+        let crc = crc32fast::hash(b"valid");
+        assert!(finalized_file_valid(&dir, path, 5, crc, &cancel).unwrap());
+        assert!(!finalized_file_valid(&dir, path, 4, crc, &cancel).unwrap());
+        dir.write(path, b"wrong").unwrap();
+        assert!(!finalized_file_valid(&dir, path, 5, crc, &cancel).unwrap());
+        cancel.store(true, std::sync::atomic::Ordering::Release);
+        assert!(finalized_file_valid(&dir, path, 5, crc, &cancel).is_err());
+        assert_eq!(dir.read(path).unwrap(), b"wrong");
+    }
+    #[test]
+    fn retry_cleanup_only_removes_selected_file() {
+        let (_temp, dir) = fixture();
+        dir.write("bad.nudl_verify", b"bad").unwrap();
+        dir.write("good.bin", b"good").unwrap();
+        delete_if_exists(&dir, Path::new("bad.nudl_verify")).unwrap();
+        delete_if_exists(&dir, Path::new("bad.nudl_verify")).unwrap();
+        assert!(stat_if_exists(&dir, Path::new("bad.nudl_verify")).unwrap().is_none());
+        assert_eq!(dir.read("good.bin").unwrap(), b"good");
     }
 }
