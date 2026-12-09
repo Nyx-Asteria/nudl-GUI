@@ -48,8 +48,8 @@ pub enum Error {
         actual: u32,
         expected: u32,
     },
-    #[error("Verification failed")]
-    Failed,
+    #[error("Verification failed for {count} file(s): {first}")]
+    Failed { count: usize, first: Box<Error> },
     #[error(transparent)]
     Progress(SendError<ProgressMessage>),
     #[error(transparent)]
@@ -226,6 +226,7 @@ impl Verifier {
         let mut next_task_id = 0;
         let mut running = 0;
         let mut failed = 0;
+        let mut first_failure = None;
 
         loop {
             while running < self.concurrency {
@@ -259,13 +260,14 @@ impl Verifier {
             running -= 1;
 
             if let Err(e) = task_result {
-                error!("{:#}", anyhow::Error::from(e));
+                error!("{e:#}");
                 failed += 1;
+                if first_failure.is_none() { first_failure = Some(Box::new(e)); }
             }
         }
 
-        if failed > 0 {
-            return Err(Error::Failed);
+        if let Some(first) = first_failure {
+            return Err(Error::Failed { count: failed, first });
         }
 
         Ok(())
