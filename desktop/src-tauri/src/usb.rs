@@ -119,6 +119,7 @@ impl Drop for PreparationGuard{
 
 #[tauri::command]
 pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::media::Drive,filesystem:String,confirmation:String,progress:tauri::ipc::Channel<PreparationProgress>)->Result<(),String>{
+    let _operation = crate::operations::GATE.work()?;
     use std::sync::atomic::Ordering;
     if confirmation!=format!("ERASE {}:",drive.letter){return Err("Explicit drive confirmation required".into());}
     PREPARING.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).map_err(|_|"Another media preparation is active")?;
