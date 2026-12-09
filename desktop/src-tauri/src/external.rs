@@ -13,6 +13,7 @@ pub async fn choose_folder(app:tauri::AppHandle)->Result<Option<String>,String>{
 
 #[tauri::command]
 pub async fn external_verify(app:tauri::AppHandle, directory:String, progress:tauri::ipc::Channel<nudl::service::Progress>)->Result<(),String>{
+    let _operation = crate::operations::GATE.work()?;
     let path=PathBuf::from(directory);
     if !path.is_absolute() || !path.is_dir(){return Err("Select an existing firmware directory".into());}
     let path=path.canonicalize().map_err(|e|e.to_string())?;
