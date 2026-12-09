@@ -498,6 +498,10 @@ impl Downloader {
 
         let digest = hasher.finalize();
         if digest != file_info.crc32 {
+            // Close the handle before deleting, particularly on Windows.
+            // A retry must download fresh bytes, not verify the same bad file.
+            drop(file);
+            delete_if_exists(directory, Path::new(&verify_path))?;
             bail!(
                 "Expected CRC32 {:08X}, but have {digest:08X}: {}",
                 file_info.crc32,
@@ -541,6 +545,10 @@ impl Downloader {
         let actual_size = joined.len();
 
         if actual_size != expected_size {
+            drop(joined);
+            for i in 0..file_info.download_count() {
+                delete_if_exists(directory, Path::new(&file_info.download_name(i)))?;
+            }
             bail!(
                 "Expected pieces to total {expected_size} bytes, but have {actual_size} bytes: {}",
                 file_info.path(),
