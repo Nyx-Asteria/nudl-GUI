@@ -56,6 +56,22 @@ fn delete_if_exists(directory: &Dir, path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Existing output is reusable only if it still matches the live catalog.
+fn finalized_file_valid(directory: &Dir, path: &Path, size: u64, crc32: u32, cancel: &AtomicBool) -> Result<bool> {
+    let mut file = directory.open(path).with_context(|| format!("Failed to open existing output: {path:?}"))?;
+    if !file.metadata()?.is_file() { bail!("Existing output is not a regular file: {path:?}"); }
+    if file.metadata()?.len() != size { return Ok(false); }
+    let mut hasher = Hasher::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        check_cancel(cancel)?;
+        let n = file.read(&mut buf).with_context(|| format!("Failed to read existing output: {path:?}"))?;
+        if n == 0 { break; }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hasher.finalize() == crc32)
+}
+
 fn stat_if_exists(directory: &Dir, path: &Path) -> Result<Option<Metadata>> {
     match directory.metadata(path) {
         Ok(m) => Ok(Some(m)),
@@ -213,8 +229,18 @@ impl Downloader {
                 base_directory
             };
 
-            if stat_if_exists(directory, Path::new(&file_info.name))?.is_some() {
-                // Downloaded and post-processed.
+            let final_path = Path::new(&file_info.name);
+            let mut existing_valid = false;
+            if stat_if_exists(directory, final_path)?.is_some() {
+                existing_valid = finalized_file_valid(directory, final_path, file_info.size, file_info.crc32, cancel_signal)?;
+                if !existing_valid {
+                    warn!("Discarding corrupt finalized firmware: {}", file_info.path());
+                    check_cancel(cancel_signal)?;
+                    delete_if_exists(directory, final_path)?;
+                }
+            }
+            if existing_valid {
+                // Downloaded, post-processed, and validated against the catalog.
                 dl_bytes += file_info.download_size();
                 pp_bytes += file_info.size;
 
