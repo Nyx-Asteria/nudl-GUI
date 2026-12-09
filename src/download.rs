@@ -276,9 +276,15 @@ impl Downloader {
 
                 // Incomplete raw download.
                 let download_path = format!("{path}.{DOWNLOAD_EXT}");
-                let download_size = stat_if_exists(directory, Path::new(&download_path))?
+                let mut download_size = stat_if_exists(directory, Path::new(&download_path))?
                     .map(|m| m.len())
                     .unwrap_or_default();
+                // No individual split size is available, but no piece can exceed the entire archive.
+                if download_size > file_info.download_size() {
+                    check_cancel(cancel_signal)?;
+                    delete_if_exists(directory, Path::new(&download_path))?;
+                    download_size = 0;
+                }
 
                 dl_bytes += download_size;
                 dl_tasks.push_back(DownloadParams {
@@ -504,6 +510,7 @@ impl Downloader {
             .with_context(|| format!("Failed to open file: {verify_path}"))?;
 
         let mut hasher = Hasher::new();
+        let mut actual_size = 0u64;
         let mut buf = [0u8; 8192];
 
         let mut progress =
@@ -519,6 +526,7 @@ impl Downloader {
                 break;
             }
 
+            actual_size += n as u64;
             hasher.update(&buf[..n]);
 
             progress.update_blocking(n as u64)?;
@@ -527,13 +535,14 @@ impl Downloader {
         progress.flush_blocking()?;
 
         let digest = hasher.finalize();
-        if digest != file_info.crc32 {
+        if actual_size != file_info.size || digest != file_info.crc32 {
             // Close the handle before deleting, particularly on Windows.
             // A retry must download fresh bytes, not verify the same bad file.
             drop(file);
             delete_if_exists(directory, Path::new(&verify_path))?;
             bail!(
-                "Expected CRC32 {:08X}, but have {digest:08X}: {}",
+                "Expected size {} and CRC32 {:08X}, but have {actual_size} and {digest:08X}: {}",
+                file_info.size,
                 file_info.crc32,
                 file_info.path(),
             );
