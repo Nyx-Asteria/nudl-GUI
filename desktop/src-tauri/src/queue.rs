@@ -106,6 +106,7 @@ impl Queue {
 
 #[tauri::command]
 pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
+    let _operation = crate::operations::GATE.work()?;
     use tauri::Manager;
     let queue = app.state::<Queue>();
     let _runner=queue.runner()?;
@@ -230,6 +231,7 @@ pub fn queue_active(queue:tauri::State<'_,Queue>)->bool{
 }
 #[tauri::command]
 pub async fn queue_run(app:tauri::AppHandle)->Result<(),String>{
+    let _operation = crate::operations::GATE.work()?;
     use tauri::Manager;
     let queue=app.state::<Queue>();
     let _runner=queue.runner()?;
