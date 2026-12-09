@@ -1,4 +1,7 @@
+let externalPanel=null;
+
 export function mountExternalVerify(content){
+ if(externalPanel){content.append(externalPanel);return;}
  const make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
  const panel=make('section','');panel.className='firmware-item';
  const path=make('p','No folder selected'),status=make('p',''),choose=make('button','Choose external firmware folder'),verify=make('button','Verify folder'),bar=document.createElement('progress');
@@ -9,5 +12,5 @@ export function mountExternalVerify(content){
  try{const channel=new window.__TAURI__.core.Channel();channel.onmessage=e=>{if(e.kind==='verify_total'){total=e.bytes;done=0}if(e.kind==='verify_delta')done+=e.bytes;if(total>0){bar.max=total;bar.value=Math.min(done,total);status.textContent='Verifying · '+Math.floor(100*done/total)+'%'}};
  await invoke('external_verify',{directory:selected,progress:channel});status.textContent='Verification passed';
  }catch(e){status.textContent='Verification failed: '+String(e)}finally{choose.disabled=false;verify.disabled=false;bar.hidden=true}};
- panel.append(make('h2','External firmware'),path,choose,verify,bar,status);content.append(panel);
+ panel.append(make('h2','External firmware'),path,choose,verify,bar,status);externalPanel=panel;content.append(panel);
 }
