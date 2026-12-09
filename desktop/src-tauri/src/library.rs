@@ -56,6 +56,7 @@ pub async fn library_list(app:tauri::AppHandle)->Result<Vec<Entry>,String>{
 
 #[tauri::command]
 pub async fn library_verify(app:tauri::AppHandle, package:Package, progress:tauri::ipc::Channel<nudl::service::Progress>)->Result<(),String>{
+    let _operation = crate::operations::GATE.work()?;
     use tauri::Manager;
     let root=crate::storage::root(&app);
     let version=package.versions.first().ok_or("Missing version")?;
