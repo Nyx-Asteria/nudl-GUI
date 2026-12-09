@@ -41,6 +41,10 @@ const VERIFY_EXT: &str = concat!(env!("CARGO_PKG_NAME"), "_verify");
 
 const RETRY_DELAY: Duration = Duration::from_secs(1);
 
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+struct CorruptSplit(String);
+
 /// Delete a file, but don't error out if the path doesn't exist.
 fn delete_if_exists(directory: &Dir, path: &Path) -> Result<()> {
     if let Err(e) = directory.remove_file(path)
@@ -545,14 +549,10 @@ impl Downloader {
         let actual_size = joined.len();
 
         if actual_size != expected_size {
-            drop(joined);
-            for i in 0..file_info.download_count() {
-                delete_if_exists(directory, Path::new(&file_info.download_name(i)))?;
-            }
-            bail!(
+            return Err(CorruptSplit(format!(
                 "Expected pieces to total {expected_size} bytes, but have {actual_size} bytes: {}",
                 file_info.path(),
-            );
+            )).into());
         }
 
         let split_ranges = joined.splits();
@@ -595,11 +595,11 @@ impl Downloader {
         // Only need to check the metadata field. ZipVerifier verifies the
         // actual digest after reading to EOF.
         if crc32 != file_info.crc32 {
-            bail!(
+            return Err(CorruptSplit(format!(
                 "Expected CRC32 {:08X}, but have {crc32:08X}: {}",
                 file_info.crc32,
                 file_info.name,
-            );
+            )).into());
         }
 
         let reader: Box<dyn Read> = match compression_method {
@@ -621,9 +621,13 @@ impl Downloader {
         loop {
             check_cancel(cancel_signal)?;
 
-            let n = reader
-                .read(&mut buf)
-                .with_context(|| format!("Failed to read split files: {}", file_info.path()))?;
+            let n = reader.read(&mut buf).map_err(|e| {
+                if matches!(e.kind(), io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof) {
+                    anyhow::Error::new(CorruptSplit(format!("Invalid split data: {}: {e}", file_info.path())))
+                } else {
+                    anyhow::Error::new(e).context(format!("Failed to read split files: {}", file_info.path()))
+                }
+            })?;
             if n == 0 {
                 break;
             }
@@ -700,13 +704,26 @@ impl Downloader {
 
             if file_info.is_split() {
                 if !clean_only {
-                    Self::extract(
+                    if let Err(e) = Self::extract(
                         &directory,
                         &firmware,
                         file_index,
                         progress_tx,
                         &cancel_signal,
-                    )?;
+                    ) {
+                        // Extraction has returned, so archive and output handles
+                        // are closed. Preserve resumable data on cancellation or I/O errors.
+                        if e.downcast_ref::<CorruptSplit>().is_some() {
+                            for i in 0..file_info.download_count() {
+                                delete_if_exists(&directory, Path::new(&file_info.download_name(i)))
+                                    .with_context(|| format!("Cleanup after corruption: {e:#}"))?;
+                            }
+                            let extract_path = format!("{}.{EXTRACT_EXT}", file_info.name);
+                            delete_if_exists(&directory, Path::new(&extract_path))
+                                .with_context(|| format!("Cleanup after corruption: {e:#}"))?;
+                        }
+                        return Err(e);
+                    }
                 }
 
                 Self::clean(&directory, &firmware, file_index, keep_raw, &cancel_signal)
