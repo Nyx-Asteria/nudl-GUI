@@ -30,6 +30,8 @@ pub enum Error {
     InvalidVerFileCount,
     #[error("Invalid .ver file: {0:?}")]
     InvalidVerFile(String, #[source] version::Error),
+    #[error("No firmware files to verify")]
+    NoFirmwareFiles,
     #[error("Failed to open file: {0:?}")]
     OpenFile(String, #[source] io::Error),
     #[error("Failed to read file: {0:?}")]
@@ -203,6 +205,10 @@ impl Verifier {
         .map_err(Error::Panic)
         .flatten()?;
 
+        if info.entries.is_empty() {
+            return Err(Error::NoFirmwareFiles);
+        }
+
         let mut entries = VecDeque::from(info.entries);
         let total_size = entries.iter().map(|e| e.size).sum();
 
@@ -263,5 +269,30 @@ impl Verifier {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[tokio::test]
+    async fn rejects_header_only_version_file() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("nudl-verify-{}-{unique}", std::process::id()));
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("firmware.ver"), "+|update|firmware|K|id|mcode|1\n").unwrap();
+
+        let dir = Dir::open_ambient_dir(&path, cap_std::ambient_authority()).unwrap();
+        let (verifier, _progress) = Verifier::new(dir, 1);
+        let result = verifier.verify().await;
+        drop(verifier);
+
+        std::fs::remove_dir_all(path).unwrap();
+        assert!(matches!(result, Err(Error::NoFirmwareFiles)));
     }
 }
