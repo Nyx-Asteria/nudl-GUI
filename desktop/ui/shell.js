@@ -1,3 +1,4 @@
+import { mountUpdateSettings, startUpdateCheck } from './updater.js';
 import { mountUsb } from './usb.js';
 import { mountExternalVerify } from './external.js';
 import { mountLibrary } from './library.js';
@@ -48,12 +49,13 @@ function show(page,packageSelection=null) {
    const change=async location=>{try{const v=await invoke('storage_set',{location});path.value=v;status.textContent='Saved for next launch. Existing files will not move. Queued downloads retain their original storage location.'}catch(e){status.textContent=String(e)}};
    save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
    const browse=document.createElement('button');browse.textContent='Browse…';browse.onclick=async()=>{try{const selected=await invoke('choose_folder');if(selected!==null)path.value=selected}catch(e){status.textContent=String(e)}};
-   path.className='storage-path';const actions=document.createElement('div');actions.className='actions';actions.append(browse,save,reset);section.append(heading,path,actions,status);return;
+   path.className='storage-path';const actions=document.createElement('div');actions.className='actions';actions.append(browse,save,reset);section.append(heading,path,actions,status);mountUpdateSettings(content);return;
  }
  const empty=document.createElement('p'); empty.className='empty'; empty.textContent='Backend connection pending. No live data loaded.'; content.append(empty);
 }
 for(const page of pages){const button=document.createElement('button');button.textContent=page;button.onclick=()=>show(page);nav.append(button)}
 show('Browse');
+startUpdateCheck();
 
 for(const link of document.querySelectorAll('[data-resource]'))link.onclick=async()=>{const status=document.querySelector('#footer-status');try{await window.__TAURI__.core.invoke('open_resource',{resource:link.dataset.resource});status.textContent=''}catch(e){status.textContent=String(e)}};
 
