@@ -42,7 +42,8 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:NUDL_UPDATER_PUBLIC_KEY) -or [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
             throw "Configure updater public key and signing secret before installer validation."
           }
-          cargo install tauri-cli --version "^2" --locked
+          cargo install tauri-cli --version "=2.12.0" --locked
+          if ($LASTEXITCODE -ne 0) { throw "Tauri CLI installation failed" }
       - name: Build signed NSIS installer
         working-directory: desktop
         shell: pwsh
@@ -52,7 +53,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          cargo tauri build --config src-tauri/tauri.windows.installer.conf.json --bundles nsis
+          $config = @{ plugins = @{ updater = @{ pubkey = $env:NUDL_UPDATER_PUBLIC_KEY; requireSignedVersion = $true } } } | ConvertTo-Json -Depth 8 -Compress
+          cargo tauri build --config src-tauri/tauri.windows.installer.conf.json --config $config --bundles nsis
           if ($LASTEXITCODE -ne 0) { throw "NSIS build failed" }
       - name: Stage signed installer
         shell: pwsh
