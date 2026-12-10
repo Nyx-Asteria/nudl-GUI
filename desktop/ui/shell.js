@@ -12,11 +12,28 @@ let theme = localStorage.getItem('appearance');
 if (!themes.includes(theme)) theme = 'kia';
 document.documentElement.dataset.theme = theme;
 let browseView=null;let currentPage=null;let browseScroll=0;let mediaView=null;let mediaScroll=0;let mediaController=null;
+let pageAnimation=null;
+function animatePage(previous,page) {
+ pageAnimation?.cancel();
+ pageAnimation=null;
+ if(!previous || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !content.animate)return;
+ const offset=pages.indexOf(page)>pages.indexOf(previous)?8:-8;
+ // Animate the viewport without remounting cached controls or delaying navigation.
+ pageAnimation=content.animate(
+  [{opacity:0.65,transform:'translateX('+offset+'px)'},{opacity:1,transform:'translateX(0)'}],
+  {duration:160,easing:'cubic-bezier(0.2,0,0,1)'}
+ );
+}
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{
+ if(event.matches){pageAnimation?.cancel();pageAnimation=null;}
+});
 function show(page,packageSelection=null) {
  if(currentPage===page){if(page==='Media Tools')mediaController?.refreshPackages(packageSelection);return;}
  if(currentPage==='Media Tools'){mediaScroll=content.scrollTop;mediaView=document.createDocumentFragment();while(content.firstChild)mediaView.append(content.firstChild);}
  if(currentPage==='Browse'){browseScroll=content.scrollTop;browseView=document.createDocumentFragment();while(content.firstChild)browseView.append(content.firstChild)}
+ const previous=currentPage;
  currentPage=page;
+ animatePage(previous,page);
  for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
  content.replaceChildren();content.scrollTop=0;
  if(page==='Browse'&&browseView){content.append(browseView);browseView=null;content.scrollTop=browseScroll;return}
