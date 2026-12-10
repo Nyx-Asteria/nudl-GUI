@@ -63,6 +63,14 @@ mod tests {
         Release { tag_name: tag.into(), draft: false, prerelease: false, body: Some("Notes".into()) }
     }
     #[test]
+    fn updater_commands_are_mutually_exclusive() {
+        let state = InstallState::default();
+        let guard = state.begin_command().unwrap();
+        assert!(state.begin_command().is_err());
+        drop(guard);
+        assert!(state.begin_command().is_ok());
+    }
+    #[test]
     fn only_newer_stable_versions_are_offered() {
         assert_eq!(candidate("1.1.0", release("v1.10.0")).unwrap().unwrap().version, "1.10.0");
         for tag in ["1.1.0", "v1.0.9", "v1.2.0-rc.1"] {
@@ -91,7 +99,20 @@ pub fn update_install_supported() -> bool {
 pub struct InstallState {
     #[cfg(windows)]
     pending: std::sync::Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>,
-    downloading: std::sync::atomic::AtomicBool,
+    command_active: std::sync::atomic::AtomicBool,
+}
+
+struct CommandGuard<'a>(&'a std::sync::atomic::AtomicBool);
+impl Drop for CommandGuard<'_> {
+    fn drop(&mut self) { self.0.store(false, std::sync::atomic::Ordering::Release); }
+}
+impl InstallState {
+    fn begin_command(&self) -> Result<CommandGuard<'_>, String> {
+        use std::sync::atomic::Ordering;
+        self.command_active.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "Another updater operation is already active".to_string())?;
+        Ok(CommandGuard(&self.command_active))
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -104,12 +125,8 @@ pub async fn update_download(app: tauri::AppHandle, version: String, progress: t
     {
         use tauri::{Manager, Url};
         use tauri_plugin_updater::UpdaterExt;
-        use std::sync::atomic::Ordering;
         let state = app.state::<InstallState>();
-        if state.downloading.swap(true, Ordering::AcqRel) { return Err("An update is already downloading".into()); }
-        struct Reset<'a>(&'a std::sync::atomic::AtomicBool);
-        impl Drop for Reset<'_> { fn drop(&mut self) { self.0.store(false, std::sync::atomic::Ordering::Release); } }
-        let _reset = Reset(&state.downloading);
+        let _command = state.begin_command()?;
         *state.pending.lock().map_err(|_| "Update state unavailable")? = None;
         let expected = Version::parse(&version).map_err(|e| e.to_string())?;
         let current = Version::parse(env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
@@ -139,7 +156,7 @@ pub async fn update_download(app: tauri::AppHandle, version: String, progress: t
 pub fn update_cancel_pending(app: tauri::AppHandle) -> Result<(), String> {
     use tauri::Manager;
     let state = app.state::<InstallState>();
-    if state.downloading.load(std::sync::atomic::Ordering::Acquire) { return Err("Download is still running".into()); }
+    let _command = state.begin_command()?;
     #[cfg(windows)]
     { *state.pending.lock().map_err(|_| "Update state unavailable")? = None; }
     Ok(())
@@ -152,7 +169,7 @@ pub fn update_install(app: tauri::AppHandle) -> Result<bool, String> {
     {
         use tauri::Manager;
         let state = app.state::<InstallState>();
-        if state.downloading.load(std::sync::atomic::Ordering::Acquire) { return Err("Download is still running".into()); }
+        let _command = state.begin_command()?;
         let Ok(_gate) = crate::operations::GATE.install() else { return Ok(false); };
         if app.state::<crate::queue::Queue>().has_queued_work()? { return Ok(false); }
         let mut pending = state.pending.lock().map_err(|_| "Update state unavailable")?;
