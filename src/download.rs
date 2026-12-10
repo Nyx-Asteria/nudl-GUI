@@ -54,6 +54,29 @@ fn split_offset_error(error: split::Error) -> anyhow::Error {
     }
 }
 
+// Only recognized integrity failures warrant discarding archive pieces.
+fn rawzip_error(error: rawzip::Error) -> anyhow::Error {
+    use rawzip::ErrorKind;
+    let corrupt = match error.kind() {
+        ErrorKind::MissingEndOfCentralDirectory
+        | ErrorKind::InvalidEndOfCentralDirectory
+        | ErrorKind::InvalidSignature { .. }
+        | ErrorKind::InvalidChecksum { .. }
+        | ErrorKind::InvalidSize { .. }
+        | ErrorKind::InvalidUtf8(_)
+        | ErrorKind::Eof => true,
+        ErrorKind::IO(e) => matches!(e.kind(), io::ErrorKind::UnexpectedEof | io::ErrorKind::InvalidData),
+        // Buffer limits, ambiguous invalid input, and future variants are not
+        // sufficient evidence of corrupt downloaded data.
+        _ => false,
+    };
+    if corrupt {
+        anyhow::Error::new(CorruptSplit(format!("Invalid ZIP archive: {error}")))
+    } else {
+        anyhow::Error::new(error)
+    }
+}
+
 /// Delete a file, but don't error out if the path doesn't exist.
 fn delete_if_exists(directory: &Dir, path: &Path) -> Result<()> {
     if let Err(e) = directory.remove_file(path)
@@ -608,12 +631,12 @@ impl Downloader {
 
         check_cancel(cancel_signal)?;
 
-        let mut buffer = vec![0u8; RECOMMENDED_BUFFER_SIZE];
-        let zip = ZipArchive::from_seekable(cow_file, &mut buffer)?;
+        let mut buffer = vec![0u8; RECOMMENDED_BUFFER_SIZE.max(rawzip::MAX_CENTRAL_DIRECTORY_RECORD_SIZE)];
+        let zip = ZipArchive::from_seekable(cow_file, &mut buffer).map_err(rawzip_error)?;
         let mut entries = zip.entries(&mut buffer);
         let mut entry_info = None;
 
-        while let Some(cd_entry) = entries.next_entry().context("Failed to list zip entries")? {
+        while let Some(cd_entry) = entries.next_entry().map_err(rawzip_error).context("Failed to list zip entries")? {
             let path = cd_entry.file_path();
             let path = str::from_utf8(path.as_bytes())
                 .map_err(|_| CorruptSplit(format!("Non-UTF-8 zip entry path: {path:?}")))?;
@@ -638,6 +661,7 @@ impl Downloader {
 
         let entry = zip
             .get_entry(wayfinder)
+            .map_err(rawzip_error)
             .with_context(|| format!("Failed to open zip entry: {}", file_info.name))?;
 
         // Only need to check the metadata field. ZipVerifier verifies the
@@ -999,6 +1023,30 @@ mod recovery_tests {
         for kind in [io::ErrorKind::PermissionDenied, io::ErrorKind::Interrupted, io::ErrorKind::Other] {
             let failure = split_offset_error(split::Error::Io(io::Error::from(kind)));
             assert!(failure.downcast_ref::<CorruptSplit>().is_none());
+        }
+    }
+    #[test]
+    fn rawzip_errors_only_discard_recognized_corruption() {
+        use rawzip::ErrorKind;
+        for kind in [
+            ErrorKind::MissingEndOfCentralDirectory,
+            ErrorKind::InvalidEndOfCentralDirectory,
+            ErrorKind::InvalidSignature { expected: 1, actual: 2 },
+            ErrorKind::InvalidChecksum { expected: 1, actual: 2 },
+            ErrorKind::InvalidSize { expected: 1, actual: 2 },
+            ErrorKind::Eof,
+            ErrorKind::IO(io::Error::from(io::ErrorKind::UnexpectedEof)),
+        ] {
+            assert!(rawzip_error(kind.into()).downcast_ref::<CorruptSplit>().is_some());
+        }
+        for kind in [
+            ErrorKind::BufferTooSmall { required: 100 },
+            ErrorKind::InvalidInput { msg: "ambiguous".into() },
+            ErrorKind::IO(io::Error::from(io::ErrorKind::PermissionDenied)),
+            ErrorKind::IO(io::Error::from(io::ErrorKind::Interrupted)),
+            ErrorKind::IO(io::Error::from(io::ErrorKind::Other)),
+        ] {
+            assert!(rawzip_error(kind.into()).downcast_ref::<CorruptSplit>().is_none());
         }
     }
     #[test]
