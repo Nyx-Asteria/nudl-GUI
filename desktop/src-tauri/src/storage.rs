@@ -63,6 +63,7 @@ pub fn storage_current(app:tauri::AppHandle)->String{root(&app).to_string_lossy(
 /// Stage a location for next launch so running operations cannot change roots.
 #[tauri::command]
 pub fn storage_set(app:tauri::AppHandle, location:Option<String>)->Result<String,String>{
+    let _operation = crate::operations::GATE.work()?;
     use std::io::Write;
     let path=match location {
         Some(s)=>PathBuf::from(s),
