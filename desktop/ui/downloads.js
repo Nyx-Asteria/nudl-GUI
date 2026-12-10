@@ -1,4 +1,4 @@
-export function mountDownloads(content,show) {
+export function mountDownloads(content,show,onFirstRender=()=>{}) {
  const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
  const list=make('div'), status=make('p');status.setAttribute('role','status');content.append(status,list);
  const invoke=window.__TAURI__?.core?.invoke;
@@ -9,7 +9,7 @@ export function mountDownloads(content,show) {
  stop.onclick=async()=>{stop.disabled=true;try{await invoke('queue_stop_after_current');refresh()}catch(e){status.textContent=String(e)}};
  const pause=make('button','Pause active download');pause.disabled=true;
  pause.onclick=async()=>{pause.disabled=true;try{await invoke('queue_pause');refresh()}catch(e){status.textContent=String(e)}};
- const archive=make('section');content.append(archive);const samples=new Map();let busy=false;let timer;
+ const archive=make('section');content.append(archive);const samples=new Map();let busy=false;let timer;let firstRender=true;
  const bytes=n=>{if(n>=1073741824)return (n/1073741824).toFixed(2)+' GiB';return (n/1048576).toFixed(1)+' MiB'};
  const eta=n=>Number.isFinite(n)?Math.ceil(n/60)+' min':'—';
  async function refresh(){
@@ -19,8 +19,9 @@ export function mountDownloads(content,show) {
      const jobs=await invoke('queue_list');if(!content.contains(list))return;
      const active=await invoke('queue_active')||jobs.some(j=>j.status==='running');
      const stopping=await invoke('queue_stop_pending');stop.disabled=!active||stopping;stop.textContent=stopping?'Stopping after current package…':'Stop after current package';
-     const pausing=await invoke('queue_pause_pending');pause.disabled=pausing||!jobs.some(j=>j.status==='running'&&!j.progress.verifying);pause.textContent=pausing?'Pausing — waiting for workers…':'Pause active download';
+     const pausing=await invoke('queue_pause_pending');if(!content.contains(list))return;pause.disabled=pausing||!jobs.some(j=>j.status==='running'&&!j.progress.verifying);pause.textContent=pausing?'Pausing — waiting for workers…':'Pause active download';
      run.disabled=active||!jobs.some(j=>j.status==='queued'&&j.root);
+     const scroll=content.scrollTop;
      list.replaceChildren();if(!jobs.length)list.append(make('p','No queued firmware'));
      for(const job of jobs){
        const item=make('section');item.className='firmware-item';
@@ -50,6 +51,7 @@ export function mountDownloads(content,show) {
        item.append(actions);list.append(item);
      }
      const entries=await invoke('library_list');if(!content.contains(list))return;archive.replaceChildren(make('h2','Local firmware'));for(const e of entries.filter(e=>e.complete&&!jobs.some(j=>j.status==='completed'&&JSON.stringify(j.package)===JSON.stringify(e.package)))){const item=make('section');item.className='firmware-item';item.append(make('strong',e.package.name),make('p',e.package.versions.join(' · ')),make('p',e.verified?'Previously verified':'Download complete'),make('p',e.path));if(e.media_type!=='DVD'){const media=make('button','Media Tools');media.onclick=()=>show('Media Tools',e.package);item.append(media);}archive.append(item)}
+     if(firstRender){firstRender=false;onFirstRender();}else content.scrollTop=scroll;
    }catch(e){status.textContent=String(e)}finally{busy=false}
  }
  timer=setInterval(refresh,1000);refresh();
