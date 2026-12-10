@@ -35,7 +35,7 @@ function show(page,packageSelection=null) {
  const previous=currentPage;
  currentPage=page;
  animatePage(previous,page);
- for (const button of nav.children) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
+ for (const button of nav.querySelectorAll(':scope > button')) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
  content.replaceChildren();content.scrollTop=0;
  if(page==='Browse'&&browseView){content.append(browseView);browseView=null;content.scrollTop=browseScroll;return}
  if(page==='Media Tools'&&mediaView){content.append(mediaView);mediaView=null;content.scrollTop=mediaScroll;mediaController?.refreshPackages(packageSelection);return;}
