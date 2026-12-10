@@ -12,11 +12,16 @@ function render() {
   button.className = 'activity-item';
   const label = document.createElement('span');
   const known = Number.isFinite(item.total) && item.total > 0;
-  label.textContent = item.label + (known ? ' · ' + Math.floor(100 * Math.min(item.done || 0,item.total)/item.total) + '%' : '');
+  label.textContent = item.page === 'Downloads' ? (item.label.startsWith('Verifying') ? 'Verifying' : item.label.startsWith('Postprocessing') ? 'Extracting' : 'Downloading') : item.page === 'Verify' ? 'Verifying' : item.label.startsWith('Copying') ? 'Copying firmware' : item.label.startsWith('Waiting') ? 'Formatting' : item.label.startsWith('Verifying') ? 'Verifying media' : 'Preparing media';
+  button.title = item.label;
+  button.setAttribute('aria-label',item.label + (known ? ' · ' + Math.floor(100 * Math.min(item.done || 0,item.total)/item.total) + '%' : '') + ' — open ' + item.page);
+  const percent = document.createElement('span');
+  percent.className='activity-percent';
+  percent.textContent=known ? Math.floor(100 * Math.min(item.done || 0,item.total)/item.total) + '%' : '…';
   const bar = document.createElement('progress');
   bar.setAttribute('aria-label',item.label);
   if (known) { bar.max=item.total;bar.value=Math.min(item.done || 0,item.total); }
-  button.append(label,bar);
+  button.append(label,percent,bar);
   button.onclick=()=>navigate(item.page);
   host.append(button);
  }
@@ -46,7 +51,7 @@ export function mountActivity(show) {
  host.className='activity-strip';
  host.setAttribute('aria-label','Active firmware operations');
  host.hidden=true;
- document.querySelector('footer').prepend(host);
+ document.querySelector('nav').append(host);
  if(window.__TAURI__?.core?.invoke){void pollQueue();setInterval(pollQueue,1000);}
  render();
 }
