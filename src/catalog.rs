@@ -24,11 +24,16 @@ async fn load_brand(brand: Brand, region: &str) -> BrandCatalog {
     BrandCatalog { brand: brand.as_pretty_str().to_owned(), region, vehicles, error }
 }
 
+/// Desktop country selections reuse the upstream autodetection mapping.
+pub fn catalog_region(selection: &str) -> &str {
+    if crate::client::EU_EEA_ISO_3166_1.contains(&selection) { "EU" } else { selection }
+}
+
 /// Resolve region once, then request all brands independently. A failed brand
 /// must not hide successful results or silently appear as an empty catalog.
 pub async fn load_catalog(region: Option<&str>) -> anyhow::Result<Vec<BrandCatalog>> {
     let region = match region {
-        Some(r) => r.to_owned(),
+        Some(r) => catalog_region(r).to_owned(),
         None => crate::client::NuClientBuilder::new().build()?.get_region().await?,
     };
     let (kia, hyundai, genesis) = tokio::join!(
@@ -72,6 +77,15 @@ pub fn explicit_years(name: &str) -> Vec<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn country_catalog_mapping_matches_upstream() {
+        for country in crate::client::EU_EEA_ISO_3166_1 {
+            assert_eq!(catalog_region(country), "EU");
+        }
+        for region in ["EU", "US", "CA", "AU", "MX", "NZ", "KR", "TR", "RU", "ME"] {
+            assert_eq!(catalog_region(region), region);
+        }
+    }
     #[test]
     fn year_labels_are_conservative() {
         assert_eq!(explicit_years("2022 K5"), vec![2022]);
