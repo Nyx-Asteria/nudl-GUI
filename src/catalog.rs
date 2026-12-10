@@ -24,9 +24,15 @@ async fn load_brand(brand: Brand, region: &str) -> BrandCatalog {
     BrandCatalog { brand: brand.as_pretty_str().to_owned(), region, vehicles, error }
 }
 
-/// Desktop country selections reuse the upstream autodetection mapping.
+// Countries served by the Middle East navigation update portal.
+// These are desktop catalog aliases, not claims of country-specific firmware compatibility.
+const ME_COUNTRIES: &[&str] = &["SA", "AE", "OM", "QA", "BH", "KW", "JO", "LB", "EG", "MA", "TN", "DZ"];
+
+/// Desktop country selections resolve to shared catalog endpoints.
 pub fn catalog_region(selection: &str) -> &str {
-    if crate::client::EU_EEA_ISO_3166_1.contains(&selection) { "EU" } else { selection }
+    if crate::client::EU_EEA_ISO_3166_1.contains(&selection) { "EU" }
+    else if ME_COUNTRIES.contains(&selection) { "ME" }
+    else { selection }
 }
 
 /// Resolve region once, then request all brands independently. A failed brand
@@ -82,7 +88,10 @@ mod tests {
         for country in crate::client::EU_EEA_ISO_3166_1 {
             assert_eq!(catalog_region(country), "EU");
         }
-        for region in ["EU", "US", "CA", "AU", "MX", "NZ", "KR", "TR", "RU", "ME"] {
+        for country in ME_COUNTRIES {
+            assert_eq!(catalog_region(country), "ME");
+        }
+        for region in ["IN", "EU", "US", "CA", "AU", "MX", "NZ", "KR", "TR", "RU", "ME"] {
             assert_eq!(catalog_region(region), region);
         }
     }
