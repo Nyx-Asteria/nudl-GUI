@@ -18,6 +18,9 @@ jobs:
       - run: cargo +stable test --manifest-path desktop/src-tauri/Cargo.toml
       - name: Build standalone executable
         if: runner.os == 'Windows'
+        env:
+          NUDL_INSTALLED_BUILD: "0"
+          NUDL_UPDATER_PUBLIC_KEY: ""
         run: cargo +stable build --release --manifest-path desktop/src-tauri/Cargo.toml
       - name: Stage Windows executable
         if: runner.os == 'Windows'
@@ -37,9 +40,9 @@ jobs:
         shell: pwsh
         env:
           NUDL_UPDATER_PUBLIC_KEY: ${{ vars.NUDL_UPDATER_PUBLIC_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:NUDL_UPDATER_PUBLIC_KEY) -or [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+          if ([string]::IsNullOrWhiteSpace($env:NUDL_UPDATER_PUBLIC_KEY) -or $env:HAS_SIGNING_KEY -ne "true") {
             throw "Configure updater public key and signing secret before installer validation."
           }
           cargo install tauri-cli --version "=2.12.0" --locked
