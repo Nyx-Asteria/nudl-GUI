@@ -5,7 +5,16 @@ export function mountBrowser(content) {
  const make=(tag,text)=>{const e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e};
  const fields=make('div'); fields.className='fields';
  const region=make('select'),year=make('select');
- for(const [code,name] of [['','Select country / region…'],['US','United States'],['CA','Canada'],['EU','Europe'],['BR','Brazil'],['ID','Indonesia'],['IN','India'],['JP','Japan'],['KR','South Korea'],['ME','Middle East'],['NZ','New Zealand'],['RU','Russia'],['SG','Singapore'],['TR','Türkiye']])region.add(new Option(name,code));
+ region.add(new Option('Select country / region…',''));
+ const directRegions=[["AU","Australia"],["BR","Brazil"],["CA","Canada"],["IN","India"],["ID","Indonesia"],["JP","Japan"],["MX","Mexico"],["ME","Middle East"],["NZ","New Zealand"],["RU","Russia"],["SG","Singapore"],["KR","South Korea"],["TR","Türkiye"],["US","United States"]];
+ const europeanCountries=[["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],["DE","Germany"],["GR","Greece"],["HU","Hungary"],["IS","Iceland"],["IE","Ireland"],["IT","Italy"],["LV","Latvia"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],["MT","Malta"],["NL","Netherlands"],["NO","Norway"],["PL","Poland"],["PT","Portugal"],["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"]];
+ const addGroup=(label,entries)=>{
+   const group=document.createElement('optgroup');group.label=label;
+   for(const [code,name] of entries)group.append(new Option(name,code));
+   region.append(group);
+ };
+ addGroup('Countries / regional catalogs',directRegions);
+ addGroup('Europe — shared EU catalog',[['EU','Europe (all)'],...europeanCountries]);
  year.add(new Option('All years',''));
  for(const [name,control] of [['Country / Region',region],['Model year',year]]){const label=make('label',name);label.append(control);fields.append(label)}
  const label=make('label','Vehicle'), search=make('input');search.placeholder='Search or select vehicle…';search.autocomplete='off';search.setAttribute('aria-label','Search vehicles');const combo=make('div');combo.className='vehicle-combo';const arrow=make('button','▾');arrow.type='button';arrow.setAttribute('aria-label','Show vehicles');combo.append(search,arrow);label.append(combo);
@@ -59,13 +68,15 @@ export function mountBrowser(content) {
    try{
      const invoke=window.__TAURI__?.core?.invoke;
      if(!invoke)throw new Error('Open the native desktop application to load firmware.');
-     const groups=await invoke('catalog',{region:region.value});
+     const selection=region.value;
+     const groups=await invoke('catalog',{region:selection});
      if(ticket!==generation)return;
      cars=groups.flatMap(g=>g.vehicles.map(c=>({...c,brand:g.brand,region:g.region})));
      const failures=groups.filter(g=>g.error).map(g=>g.brand+': '+g.error);
      year.replaceChildren(new Option('All years',''));
      for(const y of [...new Set(cars.flatMap(years))].sort().reverse())year.add(new Option(y,y));
-     status.textContent=cars.length+' catalog entries'+(failures.length?' · '+failures.join(' · '):'');
+     const shared=europeanCountries.some(([code])=>code===selection);
+     status.textContent=cars.length+' catalog entries'+(shared?' · Shared European (EU) catalog; not country-filtered':'')+(failures.length?' · '+failures.join(' · '):'');
    }catch(e){if(ticket===generation)status.textContent=String(e)}
    finally{if(ticket===generation){search.disabled=!cars.length;year.disabled=!cars.length}}
  }
