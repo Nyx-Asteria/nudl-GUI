@@ -5,21 +5,24 @@ on:
       version:
         description: Release version (without v)
         required: true
-        default: '1.0.0'
+        default: '1.1.0'
       run_id:
         description: Successful native desktop validation run ID
         required: true
-        default: '47062267813'
       build_sha:
         description: Full tested executable source commit SHA
         required: true
-        default: '8e2994af563c31282762359133d54cf9921a333f'
       exe_sha256:
         description: Executable SHA-256 from validation build log
         required: true
-        default: '16cba4ef986ebd306ce87220558efa7e2a5d59aa924f43329ce2b958db3c3143'
+      installer_sha256:
+        description: Installer SHA-256 from validation build log
+        required: true
+      signature_sha256:
+        description: Installer signature SHA-256 from validation build log
+        required: true
       confirm:
-        description: Publish this tested executable as a public stable release
+        description: Publish these validated Windows artifacts as a public stable release
         type: boolean
         required: true
         default: false
@@ -41,6 +44,8 @@ jobs:
       RUN_ID: ${{ inputs.run_id }}
       BUILD_SHA: ${{ inputs.build_sha }}
       EXE_SHA256: ${{ inputs.exe_sha256 }}
+      INSTALLER_SHA256: ${{ inputs.installer_sha256 }}
+      SIGNATURE_SHA256: ${{ inputs.signature_sha256 }}
       CONFIRM: ${{ inputs.confirm }}
     steps:
       - name: Check out release source
@@ -58,6 +63,8 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           [[ "$BUILD_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$EXE_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]
+          [[ "$INSTALLER_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]
+          [[ "$SIGNATURE_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]
           [[ "$GITHUB_REF" == "refs/heads/$VERSION" ]] || { echo "::error::Select the matching release branch"; exit 1; }
           [[ "$(jq -r .version desktop/src-tauri/tauri.conf.json)" == "$VERSION" ]]
           grep -Fx "# NUDL GUI $VERSION" RELEASE.md
@@ -80,6 +87,9 @@ jobs:
           jq -e '[.artifacts[] | select(.name == "NUDL-GUI-Windows-x64" and .expired == false)] | length == 1' "$RUNNER_TEMP/artifacts.json" >/dev/null
           jq -e '.artifacts[] | select(.name == "NUDL-GUI-Windows-x64" and .expired == false)' "$RUNNER_TEMP/artifacts.json" > "$RUNNER_TEMP/artifact.json"
           jq -e --arg sha "$BUILD_SHA" '.workflow_run.head_sha == $sha and (.digest | test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/artifact.json" >/dev/null
+          jq -e '[.artifacts[] | select(.name == "NUDL-GUI-NSIS-x64" and .expired == false)] | length == 1' "$RUNNER_TEMP/artifacts.json" >/dev/null
+          jq -e '.artifacts[] | select(.name == "NUDL-GUI-NSIS-x64" and .expired == false)' "$RUNNER_TEMP/artifacts.json" > "$RUNNER_TEMP/installer-artifact.json"
+          jq -e --arg sha "$BUILD_SHA" '.workflow_run.head_sha == $sha and (.digest | test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/installer-artifact.json" >/dev/null
           git ls-remote --tags origin "refs/tags/v$VERSION" > "$RUNNER_TEMP/existing-tag"
           [[ ! -s "$RUNNER_TEMP/existing-tag" ]] || { echo "::error::Release tag already exists; review manually"; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1; then
@@ -109,6 +119,46 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           sha256sum NUDL-GUI.exe
 
+      - name: Verify signed installer and generate stable manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_id="$(jq -r .id "$RUNNER_TEMP/installer-artifact.json")"
+          archive_hash="$(jq -r .digest "$RUNNER_TEMP/installer-artifact.json")"
+          gh api "repos/$GH_REPO/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/installer.zip"
+          printf '%s  %s\n' "${archive_hash#sha256:}" "$RUNNER_TEMP/installer.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import json, os, pathlib, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          assets = root / "release-assets"
+          names = ["NUDL-GUI-Setup.exe", "NUDL-GUI-Setup.exe.sig"]
+          with zipfile.ZipFile(root / "installer.zip") as archive:
+              if sorted(archive.namelist()) != sorted(names):
+                  raise SystemExit("Unexpected installer artifact contents")
+              for name in names:
+                  (assets / name).write_bytes(archive.read(name))
+          signature = (assets / names[1]).read_text(encoding="utf-8").strip()
+          if not signature:
+              raise SystemExit("Empty installer signature")
+          version = os.environ["VERSION"]
+          repo = os.environ["GH_REPO"]
+          manifest = {
+              "version": version,
+              "notes": pathlib.Path("RELEASE.md").read_text(encoding="utf-8"),
+              "platforms": {
+                  "windows-x86_64": {
+                      "signature": signature,
+                      "url": f"https://github.com/{repo}/releases/download/v{version}/{names[0]}"
+                  }
+              }
+          }
+          (assets / "latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          PY
+          cd "$RUNNER_TEMP/release-assets"
+          printf '%s  NUDL-GUI-Setup.exe\n%s  NUDL-GUI-Setup.exe.sig\n' "${INSTALLER_SHA256,,}" "${SIGNATURE_SHA256,,}" >> SHA256SUMS.txt
+          sha256sum latest.json >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
       - name: Stage release with verified assets
         shell: bash
         run: |
@@ -118,14 +168,17 @@ jobs:
           printf '\n---\nValidated Windows executable: build run [%s](https://github.com/%s/actions/runs/%s), source commit `%s`.\n' "$RUN_ID" "$GH_REPO" "$RUN_ID" "$BUILD_SHA" >> "$RUNNER_TEMP/release-notes.md"
           gh release create "v$VERSION" \
             "$RUNNER_TEMP/release-assets/NUDL-GUI.exe" \
+            "$RUNNER_TEMP/release-assets/NUDL-GUI-Setup.exe" \
+            "$RUNNER_TEMP/release-assets/NUDL-GUI-Setup.exe.sig" \
+            "$RUNNER_TEMP/release-assets/latest.json" \
             "$RUNNER_TEMP/release-assets/SHA256SUMS.txt" \
             --target "$GITHUB_SHA" --title "NUDL GUI $VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --draft
           gh release view "v$VERSION" --json isDraft,assets > "$RUNNER_TEMP/draft.json"
-          jq -e '.isDraft and ([.assets[].name] | sort == ["NUDL-GUI.exe","SHA256SUMS.txt"])' "$RUNNER_TEMP/draft.json" >/dev/null
+          jq -e '.isDraft and ([.assets[].name] | sort == (["NUDL-GUI.exe","NUDL-GUI-Setup.exe","NUDL-GUI-Setup.exe.sig","latest.json","SHA256SUMS.txt"] | sort))' "$RUNNER_TEMP/draft.json" >/dev/null
           # Independently retrieve the staged assets and compare the bytes.
           mkdir "$RUNNER_TEMP/release-check"
-          gh release download "v$VERSION" --dir "$RUNNER_TEMP/release-check" --pattern 'NUDL-GUI.exe' --pattern 'SHA256SUMS.txt'
+          gh release download "v$VERSION" --dir "$RUNNER_TEMP/release-check" --pattern 'NUDL-GUI.exe' --pattern 'NUDL-GUI-Setup.exe' --pattern 'NUDL-GUI-Setup.exe.sig' --pattern 'latest.json' --pattern 'SHA256SUMS.txt'
           cmp "$RUNNER_TEMP/release-assets/SHA256SUMS.txt" "$RUNNER_TEMP/release-check/SHA256SUMS.txt"
           (cd "$RUNNER_TEMP/release-check" && sha256sum -c SHA256SUMS.txt)
 
