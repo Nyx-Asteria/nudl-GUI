@@ -26,11 +26,13 @@ async fn load_brand(brand: Brand, region: &str) -> BrandCatalog {
 
 // Countries served by the Middle East navigation update portal.
 // These are desktop catalog aliases, not claims of country-specific firmware compatibility.
+const EXTRA_EU_COUNTRIES: &[&str] = &["GB", "CH", "MK", "BY", "UA"];
+
 const ME_COUNTRIES: &[&str] = &["SA", "AE", "OM", "QA", "BH", "KW", "JO", "LB", "EG", "MA", "TN", "DZ"];
 
 /// Desktop country selections resolve to shared catalog endpoints.
 pub fn catalog_region(selection: &str) -> &str {
-    if crate::client::EU_EEA_ISO_3166_1.contains(&selection) { "EU" }
+    if crate::client::EU_EEA_ISO_3166_1.contains(&selection) || EXTRA_EU_COUNTRIES.contains(&selection) { "EU" }
     else if ME_COUNTRIES.contains(&selection) { "ME" }
     else { selection }
 }
@@ -86,6 +88,9 @@ mod tests {
     #[test]
     fn country_catalog_mapping_matches_upstream() {
         for country in crate::client::EU_EEA_ISO_3166_1 {
+            assert_eq!(catalog_region(country), "EU");
+        }
+        for country in EXTRA_EU_COUNTRIES {
             assert_eq!(catalog_region(country), "EU");
         }
         for country in ME_COUNTRIES {
