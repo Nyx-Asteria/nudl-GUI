@@ -38,6 +38,9 @@ impl Queue {
         if let Err(e)=self.save(&q){*q=before;return Err(e);}
         Ok(job)
     }
+    pub(crate) fn has_queued_work(&self) -> Result<bool, String> {
+        Ok(self.list()?.iter().any(|j| matches!(j.status, Status::Queued | Status::Running)))
+    }
     fn list(&self) -> Result<Vec<Job>, String> {
         Ok(self.0.lock().map_err(|_| "Queue unavailable")?.jobs.clone())
     }
@@ -52,11 +55,11 @@ impl Queue {
     }
 }
 #[tauri::command]
-pub fn enqueue(package: Package, media_type:Option<String>, app:tauri::AppHandle, queue: tauri::State<'_, Queue>) -> Result<Job, String> { queue.add(package,crate::storage::root(&app),media_type.filter(|s|matches!(s.as_str(),"USB"|"SD"|"DVD"|"USB/DVD"))) }
+pub fn enqueue(package: Package, media_type:Option<String>, app:tauri::AppHandle, queue: tauri::State<'_, Queue>) -> Result<Job, String> { let _operation = crate::operations::GATE.work()?; queue.add(package,crate::storage::root(&app),media_type.filter(|s|matches!(s.as_str(),"USB"|"SD"|"DVD"|"USB/DVD"))) }
 #[tauri::command]
 pub fn queue_list(queue: tauri::State<'_, Queue>) -> Result<Vec<Job>, String> { queue.list() }
 #[tauri::command]
-pub fn queue_remove(id: u64, queue: tauri::State<'_, Queue>) -> Result<(), String> { queue.remove(id) }
+pub fn queue_remove(id: u64, queue: tauri::State<'_, Queue>) -> Result<(), String> { let _operation = crate::operations::GATE.work()?; queue.remove(id) }
 
 #[cfg(test)]
 mod tests {
