@@ -32,7 +32,7 @@ const BASE_URL: &str = "https://api.map-care.com/api/v3";
 const BASE_URL_EU: &str = "https://apieu.map-care.com/api/v3";
 const USER_AGENT: &str = "curl/7.74.0-DEV";
 
-const EU_EEA_ISO_3166_1: &[&str] = &[
+pub(crate) const EU_EEA_ISO_3166_1: &[&str] = &[
     // EU
     "AT", // Austria
     "BE", // Belgium
