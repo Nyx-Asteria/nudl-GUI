@@ -77,3 +77,90 @@ mod tests {
         assert!(candidate("1.1.0", r).unwrap().is_none());
     }
 }
+
+#[cfg(windows)]
+const MANIFEST: &str = "https://github.com/Nyx-Asteria/nudl-GUI/releases/latest/download/latest.json";
+
+#[tauri::command]
+pub fn update_install_supported() -> bool {
+    cfg!(windows) && option_env!("NUDL_UPDATER_PUBLIC_KEY").is_some_and(|key| !key.trim().is_empty())
+        && option_env!("NUDL_INSTALLED_BUILD") == Some("1")
+}
+
+#[derive(Default)]
+pub struct InstallState {
+    #[cfg(windows)]
+    pending: std::sync::Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>,
+    downloading: std::sync::atomic::AtomicBool,
+}
+
+#[derive(Clone, Serialize)]
+pub struct DownloadProgress { downloaded: u64, total: Option<u64> }
+
+#[tauri::command]
+pub async fn update_download(app: tauri::AppHandle, version: String, progress: tauri::ipc::Channel<DownloadProgress>) -> Result<(), String> {
+    if !update_install_supported() { return Err("Signed installation is unavailable for this build".into()); }
+    #[cfg(windows)]
+    {
+        use tauri::{Manager, Url};
+        use tauri_plugin_updater::UpdaterExt;
+        use std::sync::atomic::Ordering;
+        let state = app.state::<InstallState>();
+        if state.downloading.swap(true, Ordering::AcqRel) { return Err("An update is already downloading".into()); }
+        struct Reset<'a>(&'a std::sync::atomic::AtomicBool);
+        impl Drop for Reset<'_> { fn drop(&mut self) { self.0.store(false, std::sync::atomic::Ordering::Release); } }
+        let _reset = Reset(&state.downloading);
+        *state.pending.lock().map_err(|_| "Update state unavailable")? = None;
+        let expected = Version::parse(&version).map_err(|e| e.to_string())?;
+        let current = Version::parse(env!("CARGO_PKG_VERSION")).map_err(|e| e.to_string())?;
+        if expected <= current || !expected.pre.is_empty() { return Err("Update must be a newer stable version".into()); }
+        let key = option_env!("NUDL_UPDATER_PUBLIC_KEY").ok_or("Missing updater public key")?;
+        let updater = app.updater_builder()
+            .pubkey(key)
+            .endpoints(vec![Url::parse(MANIFEST).map_err(|e| e.to_string())?]).map_err(|e| e.to_string())?
+            .timeout(Duration::from_secs(300))
+            .restart_after_install(true)
+            .build().map_err(|e| e.to_string())?;
+        let update = updater.check().await.map_err(|e| e.to_string())?.ok_or("Signed update not available")?;
+        if update.version != expected.to_string() { return Err("Release changed; check for updates again".into()); }
+        let mut downloaded = 0u64;
+        let bytes = update.download(|chunk, total| {
+            downloaded = downloaded.saturating_add(chunk as u64);
+            let _ = progress.send(DownloadProgress { downloaded, total });
+        }, || {}).await.map_err(|e| format!("Signed download failed: {e}"))?;
+        *state.pending.lock().map_err(|_| "Update state unavailable")? = Some((update, bytes));
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    { let _ = (app, version, progress); Err("Use your system package manager".into()) }
+}
+
+#[tauri::command]
+pub fn update_cancel_pending(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    let state = app.state::<InstallState>();
+    if state.downloading.load(std::sync::atomic::Ordering::Acquire) { return Err("Download is still running".into()); }
+    #[cfg(windows)]
+    { *state.pending.lock().map_err(|_| "Update state unavailable")? = None; }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn update_install(app: tauri::AppHandle) -> Result<bool, String> {
+    if !update_install_supported() { return Err("Signed installation is unavailable for this build".into()); }
+    #[cfg(windows)]
+    {
+        use tauri::Manager;
+        let state = app.state::<InstallState>();
+        if state.downloading.load(std::sync::atomic::Ordering::Acquire) { return Err("Download is still running".into()); }
+        let Ok(_gate) = crate::operations::GATE.install() else { return Ok(false); };
+        if app.state::<crate::queue::Queue>().has_queued_work()? { return Ok(false); }
+        let mut pending = state.pending.lock().map_err(|_| "Update state unavailable")?;
+        let (update, bytes) = pending.as_ref().ok_or("No verified update downloaded")?;
+        update.install(bytes).map_err(|e| format!("Installation failed: {e}"))?;
+        *pending = None;
+        Ok(true)
+    }
+    #[cfg(not(windows))]
+    { let _ = app; Err("Use your system package manager".into()) }
+}
