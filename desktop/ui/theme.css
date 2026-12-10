@@ -113,3 +113,14 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .media-metrics { font-variant-numeric:tabular-nums; color:var(--secondary) }
 
 .title-version { font-weight:400; color:var(--secondary) }
+
+/* Application update dialog — uses the active application palette. */
+.update-dialog { color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:24px; width:min(560px,90vw); max-height:85vh; overflow:auto }
+.update-dialog::backdrop { background:rgba(0,0,0,.65) }
+.update-dialog h2 { margin:0 0 12px; font-size:20px; font-weight:500 }
+.update-version { color:var(--accent); font-size:18px; font-weight:500; margin:0 0 16px }
+.update-notes { font:inherit; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; max-height:32vh; overflow:auto; padding:12px; border:1px solid var(--line); background:var(--start) }
+.update-status { color:var(--secondary); font-size:13px }
+.update-dialog .actions { justify-content:flex-end }
+.update-dialog .actions button { min-width:100px }
+.update-dialog .actions button:last-child { border-color:var(--accent); background:var(--selected) }
