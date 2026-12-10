@@ -124,3 +124,8 @@ footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px }
 .update-dialog .actions { justify-content:flex-end }
 .update-dialog .actions button { min-width:100px }
 .update-dialog .actions button:last-child { border-color:var(--accent); background:var(--selected) }
+
+/* Nonblocking updater activity and progress. */
+.update-progress { display:block; width:100%; height:12px; accent-color:var(--accent); margin:12px 0 }
+.update-activity { color:var(--accent); background:transparent; border:0; padding:0; font:inherit; text-align:left; overflow-wrap:anywhere; max-width:100% }
+.update-activity:hover { text-decoration:underline; text-underline-offset:3px }
