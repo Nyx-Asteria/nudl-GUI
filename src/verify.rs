@@ -305,18 +305,19 @@ mod tests {
         for (name, data) in files {
             std::fs::write(path.join(name), data).unwrap();
         }
-        let dir = Dir::open_ambient_dir(&path, cap_std::ambient_authority()).unwrap();
-        let (verifier, mut progress) = Verifier::new(dir, 1);
-        let task = verifier.verify();
-        tokio::pin!(task);
-        let result = loop {
-            tokio::select! {
-                result = &mut task => break result,
-                Some(_) = progress.recv() => {}
+        let result = {
+            let dir = Dir::open_ambient_dir(&path, cap_std::ambient_authority()).unwrap();
+            let (verifier, mut progress) = Verifier::new(dir, 1);
+            let task = verifier.verify();
+            tokio::pin!(task);
+            loop {
+                tokio::select! {
+                    result = &mut task => break result,
+                    Some(_) = progress.recv() => {}
+                }
             }
         };
-        // The pinned future is dropped at the end of its scope.
-        // Files are closed by the completed verification tasks.
+        // Release the directory handle before cleanup on Windows.
         std::fs::remove_dir_all(path).unwrap();
         result
     }
