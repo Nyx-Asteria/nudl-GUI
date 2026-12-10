@@ -1,3 +1,4 @@
+import { mountActivity } from './activity.js';
 import { mountUpdateSettings, startUpdateCheck } from './updater.js';
 import { mountUsb } from './usb.js';
 import { mountExternalVerify } from './external.js';
@@ -72,6 +73,7 @@ function show(page,packageSelection=null) {
 }
 for(const page of pages){const button=document.createElement('button');button.textContent=page;button.onclick=()=>show(page);nav.append(button)}
 show('Browse');
+mountActivity(show);
 startUpdateCheck();
 
 for(const link of document.querySelectorAll('[data-resource]'))link.onclick=async()=>{const status=document.querySelector('#footer-status');try{await window.__TAURI__.core.invoke('open_resource',{resource:link.dataset.resource});status.textContent=''}catch(e){status.textContent=String(e)}};
