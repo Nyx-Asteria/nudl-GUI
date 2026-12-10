@@ -55,13 +55,17 @@ fn fit_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
 fn main() {
     rustls::crypto::ring::default_provider().install_default()
         .expect("initialize TLS provider");
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             use tauri::Manager;
             let queue=queue::Queue::open(app.path().app_data_dir()?).map_err(std::io::Error::other)?;
             app.manage(queue);
+            app.manage(updater::InstallState::default());
             app.manage(storage::Storage::open(app.handle()).map_err(std::io::Error::other)?);
             if let Some(window)=app.get_webview_window("main") { fit_window(&window)?; window.center()?; }
             Ok(())
@@ -71,7 +75,7 @@ fn main() {
                 if usb::preparation_active() { api.prevent_close(); }
             }
         })
-        .invoke_handler(tauri::generate_handler![updater::update_check, app_version, window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
+        .invoke_handler(tauri::generate_handler![updater::update_check, updater::update_install_supported, updater::update_download, updater::update_cancel_pending, updater::update_install, app_version, window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
