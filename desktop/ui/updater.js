@@ -5,6 +5,57 @@ const subscribers = new Set();
 let dismissedVersion = null;
 let dialog = null;
 let manualRequested = false;
+let supported = false;
+let installing = false;
+let cancelRequested = false;
+const active = () => ['downloading','waiting','installing','canceling'].includes(state.phase);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const mib = bytes => (bytes / 1048576).toFixed(1) + ' MiB';
+
+async function runUpdate(candidate) {
+ if (active() || !supported) return;
+ cancelRequested = false;
+ publish({phase:'downloading',candidate,message:'Downloading signed update…',downloaded:0,total:null});
+ try {
+  const progress = new window.__TAURI__.core.Channel();
+  progress.onmessage = ({downloaded,total}) => {
+   if (state.phase === 'downloading') publish({phase:'downloading',candidate,downloaded,total,message:'Downloading update · '+mib(downloaded)+(total?' / '+mib(total):'')});
+  };
+  await invoke('update_download',{version:candidate.version,progress});
+  publish({phase:'waiting',candidate,message:'Update verified. Waiting for firmware operations to finish…'});
+  while (!cancelRequested) {
+   installing = true;
+   publish({phase:'installing',candidate,message:'Checking whether installation can begin…'});
+   let launched;
+   try { launched = await invoke('update_install'); }
+   finally { installing = false; }
+   if (launched) {
+    publish({phase:'installing',candidate,message:'Installer launched. NUDL GUI will close.'});
+    return;
+   }
+   publish({phase:'waiting',candidate,message:'Update verified. Waiting for active or queued firmware work to finish…'});
+   await delay(1500);
+  }
+  publish({phase:'canceling',candidate,message:'Discarding pending update…'});
+  await invoke('update_cancel_pending');
+  publish({phase:'available',candidate,message:'Pending installation canceled.'});
+ } catch (error) {
+  try { await invoke('update_cancel_pending'); } catch (_) {}
+  publish({phase:'available',candidate,message:'Update failed: '+String(error)});
+ }
+}
+function cancelPending() {
+ if (state.phase === 'waiting' && !installing) {
+  cancelRequested = true;
+  publish({...state,phase:'canceling',message:'Canceling pending installation…'});
+ }
+}
+function renderProgress(bar,value) {
+ bar.hidden = value.phase !== 'downloading';
+ if (value.total > 0) { bar.max=value.total; bar.value=Math.min(value.downloaded||0,value.total); }
+ else bar.removeAttribute('value');
+}
+
 
 function showUpdate(candidate, force = false) {
  if (!candidate || (!force && dismissedVersion === candidate.version)) return;
@@ -33,9 +84,26 @@ function showUpdate(candidate, force = false) {
  later.textContent = 'Later';
  const update = document.createElement('button');
  update.textContent = 'Update';
- // Installation is deliberately unavailable until the signed backend is wired.
- update.disabled = true;
- status.textContent = 'Signed installer integration is not yet available in this development build.';
+ const bar = document.createElement('progress');
+ bar.className = 'update-progress';
+ bar.setAttribute('aria-label','Update download progress');
+ const cancel = document.createElement('button');
+ cancel.textContent = 'Cancel pending update';
+ cancel.onclick = cancelPending;
+ update.onclick = () => {
+  modal.close();
+  void runUpdate(candidate);
+ };
+ function render(value) {
+  status.textContent = supported ? value.message : 'Automatic installation is unavailable for this build. Use the appropriate installer or package manager.';
+  update.disabled = !supported || active();
+  update.hidden = active();
+  cancel.hidden = value.phase !== 'waiting';
+  later.textContent = active() ? 'Hide' : 'Later';
+  renderProgress(bar,value);
+ }
+ render(state);
+ subscribers.add(render);
  function dismiss() {
   dismissedVersion = candidate.version;
   modal.close();
@@ -43,12 +111,13 @@ function showUpdate(candidate, force = false) {
  later.onclick = dismiss;
  modal.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
  modal.addEventListener('close', () => {
+  subscribers.delete(render);
   modal.remove();
   if (dialog === modal) dialog = null;
   if (previousFocus?.isConnected) previousFocus.focus();
  }, { once: true });
- actions.append(later, update);
- modal.append(heading, version, notes, status, actions);
+ actions.append(later, cancel, update);
+ modal.append(heading, version, notes, status, bar, actions);
  document.body.append(modal);
  dialog = modal;
  modal.showModal();
@@ -57,14 +126,28 @@ function showUpdate(candidate, force = false) {
 
 function publish(next) {
  state = next;
+ let banner = document.querySelector('#update-activity');
+ if (!banner) {
+  banner = document.createElement('button');
+  banner.id = 'update-activity';
+  banner.className = 'update-activity';
+  banner.onclick = () => showUpdate(state.candidate,true);
+  document.querySelector('footer').append(banner);
+ }
+ banner.hidden = !active() && !(next.phase === 'available' && next.message.startsWith('Update failed:'));
+ banner.textContent = next.message;
  for (const listener of subscribers) listener(state);
 }
 
 export function checkForUpdate(manual = false) {
+ if (active()) return Promise.resolve();
  if (manual) manualRequested = true;
  if (pending) return pending;
  publish({ phase: 'checking', candidate: null, message: 'Checking for updates…' });
- pending = Promise.resolve().then(() => invoke('update_check')).then(candidate => {
+ pending = Promise.resolve().then(async () => {
+  supported = await invoke('update_install_supported');
+  return invoke('update_check');
+ }).then(candidate => {
   publish(candidate
    ? { phase: 'available', candidate, message: 'Version ' + candidate.version + ' is available.' }
    : { phase: 'current', candidate: null, message: 'You are running the latest stable version.' });
@@ -89,15 +172,24 @@ export function mountUpdateSettings(content) {
  details.textContent = 'View available update';
  details.hidden = true;
  details.onclick = () => showUpdate(state.candidate, true);
+ const bar = document.createElement('progress');
+ bar.className = 'update-progress';
+ bar.setAttribute('aria-label','Update download progress');
+ const cancel = document.createElement('button');
+ cancel.textContent = 'Cancel pending update';
+ cancel.onclick = cancelPending;
  function render(value) {
+  renderProgress(bar,value);
+  cancel.hidden = value.phase !== 'waiting';
   status.textContent = value.message || 'Check for the latest stable NUDL GUI release.';
-  button.disabled = value.phase === 'checking';
-  details.hidden = value.phase !== 'available';
+  button.disabled = value.phase === 'checking' || active();
+  details.hidden = !value.candidate;
+  details.textContent = active() ? 'View update status' : 'View available update';
  }
  const actions = document.createElement('div');
  actions.className = 'actions';
- actions.append(button, details);
- section.append(heading, status, actions);
+ actions.append(button, details, cancel);
+ section.append(heading, status, bar, actions);
  content.append(section);
  render(state);
  subscribers.add(render);
