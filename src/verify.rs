@@ -297,4 +297,55 @@ mod tests {
         std::fs::remove_dir_all(path).unwrap();
         assert!(matches!(result, Err(Error::NoFirmwareFiles)));
     }
+    async fn verify_fixture(manifest: &str, files: &[(&str, &[u8])]) -> Result<()> {
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("nudl-verify-detail-{}-{unique}", std::process::id()));
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("firmware.ver"), manifest).unwrap();
+        for (name, data) in files {
+            std::fs::write(path.join(name), data).unwrap();
+        }
+        let dir = Dir::open_ambient_dir(&path, cap_std::ambient_authority()).unwrap();
+        let (verifier, mut progress) = Verifier::new(dir, 1);
+        let task = verifier.verify();
+        tokio::pin!(task);
+        let result = loop {
+            tokio::select! {
+                result = &mut task => break result,
+                Some(_) = progress.recv() => {}
+            }
+        };
+        // The pinned future is dropped at the end of its scope.
+        // Files are closed by the completed verification tasks.
+        std::fs::remove_dir_all(path).unwrap();
+        result
+    }
+
+    #[tokio::test]
+    async fn detailed_failure_reports_count_and_filename() {
+        let result = verify_fixture(
+            "+|update|firmware|K|id|mcode|1\nid|wrong.bin|v|0|5|1\nid|missing.bin|v|0|1|1\n",
+            &[("wrong.bin", b"x")],
+        ).await;
+        match result {
+            Err(Error::Failed { count, first }) => {
+                assert_eq!(count, 2);
+                assert!(matches!(*first, Error::InvalidSize { ref path, expected: 5, actual: 1 } if path == "wrong.bin"));
+            }
+            _ => panic!("Expected detailed verification failure"),
+        }
+    }
+
+    #[tokio::test]
+    async fn valid_firmware_still_passes() {
+        let crc = crc32fast::hash(b"valid") as i32;
+        let manifest = format!("+|update|firmware|K|id|mcode|1\nid|good.bin|v|{crc}|5|1\n");
+        assert!(verify_fixture(&manifest, &[("good.bin", b"valid")]).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn truly_empty_manifest_fails() {
+        assert!(matches!(verify_fixture("", &[]).await, Err(Error::InvalidVerFile(_, _))));
+    }
+
 }
