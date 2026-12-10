@@ -45,6 +45,15 @@ const RETRY_DELAY: Duration = Duration::from_secs(1);
 #[error("{0}")]
 struct CorruptSplit(String);
 
+fn split_offset_error(error: split::Error) -> anyhow::Error {
+    match error {
+        split::Error::Io(e) if !matches!(e.kind(), io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof) => {
+            anyhow::Error::new(e).context("Failed to read or rewrite split archive offsets")
+        }
+        e => anyhow::Error::new(CorruptSplit(format!("Invalid split archive offsets: {e}"))),
+    }
+}
+
 /// Delete a file, but don't error out if the path doesn't exist.
 fn delete_if_exists(directory: &Dir, path: &Path) -> Result<()> {
     if let Err(e) = directory.remove_file(path)
@@ -593,6 +602,7 @@ impl Downloader {
         let split_ranges = joined.splits();
         let mut cow_file = MemoryCowFile::new(joined, 4096)?;
         split::fix_offsets(&mut cow_file, &split_ranges)
+            .map_err(split_offset_error)
             .with_context(|| format!("Failed to fix split zip offsets: {}", file_info.path()))?;
         cow_file.rewind()?;
 
@@ -979,6 +989,17 @@ mod recovery_tests {
         cancel.store(true, std::sync::atomic::Ordering::Release);
         assert!(finalized_file_valid(&dir, path, 5, crc, &cancel).is_err());
         assert_eq!(dir.read(path).unwrap(), b"wrong");
+    }
+    #[test]
+    fn split_offset_errors_distinguish_corruption_from_io() {
+        let malformed = split_offset_error(split::Error::EocdNotFound);
+        assert!(malformed.downcast_ref::<CorruptSplit>().is_some());
+        let truncated = split_offset_error(split::Error::Io(io::Error::from(io::ErrorKind::UnexpectedEof)));
+        assert!(truncated.downcast_ref::<CorruptSplit>().is_some());
+        for kind in [io::ErrorKind::PermissionDenied, io::ErrorKind::Interrupted, io::ErrorKind::Other] {
+            let failure = split_offset_error(split::Error::Io(io::Error::from(kind)));
+            assert!(failure.downcast_ref::<CorruptSplit>().is_none());
+        }
     }
     #[test]
     fn retry_cleanup_only_removes_selected_file() {
