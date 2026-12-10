@@ -1,3 +1,4 @@
+import { setActivity, clearActivity } from './activity.js';
 // Retain running verification rows even when the page is unmounted.
 const running = new Map();
 const results = new Map();
@@ -27,17 +28,20 @@ export async function mountLibrary(content, verifyOnly=false,show=()=>{}){
     running.set(key,item);
     button.disabled=true;media.hidden=true;bar.hidden=false;bar.removeAttribute('value');result.textContent='Verifying…';
     let total=0,done=0;
+    const activityKey='library:'+key;
+    setActivity(activityKey,{page:'Verify',label:'Verifying '+e.package.name});
     try{
      const channel=new window.__TAURI__.core.Channel();
      channel.onmessage=event=>{
       if(event.kind==='verify_total'){total=event.bytes;done=0;}
       if(event.kind==='verify_delta')done+=event.bytes;
+      setActivity(activityKey,{page:'Verify',label:'Verifying '+e.package.name,done,total});
       if(total>0){bar.max=total;bar.value=Math.min(done,total);result.textContent='Verifying · '+Math.floor(100*done/total)+'%';}
      };
      await window.__TAURI__.core.invoke('library_verify',{package:e.package,progress:channel});
      result.textContent='Verification passed';item.children[2].textContent='Previously verified';
     }catch(err){result.textContent='Verification failed: '+String(err);item.children[2].textContent='Verification status needs refresh';}
-    finally{running.delete(key);results.set(key,{message:result.textContent,verified:result.textContent==='Verification passed'});button.disabled=false;media.hidden=e.media_type==='DVD';bar.hidden=true;}
+    finally{clearActivity(activityKey);running.delete(key);results.set(key,{message:result.textContent,verified:result.textContent==='Verification passed'});button.disabled=false;media.hidden=e.media_type==='DVD';bar.hidden=true;}
    };
    const actions=make('div','');actions.className='actions';actions.append(button,media);item.append(actions,bar,result);list.append(item);
   }
