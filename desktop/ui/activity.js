@@ -1,4 +1,4 @@
-// Application-wide firmware activity; independent of page mounts.
+// Application-wide operation activity; independent of page mounts.
 const activities = new Map();
 let navigate;
 let host;
@@ -20,18 +20,18 @@ function render() {
    const percent=document.createElement('span');percent.className='activity-percent';
    const bar=document.createElement('progress');
    button.append(label,percent,bar);
-   button.onclick=()=>{const current=activities.get(key);if(current)navigate(current.page);};
+   button.onclick=()=>{const current=activities.get(key);if(current){if(current.open)current.open();else navigate(current.page);}};
    row={button,label,percent,bar};rows.set(key,row);host.append(button);
   }
   const {button,label,percent,bar}=row;
   const known=Number.isFinite(item.total)&&item.total>0;
   const done=Math.max(0,Math.min(Number.isFinite(item.done)?item.done:0,known?item.total:0));
-  const short=item.page==='Downloads'?(item.label.startsWith('Verifying')?'Verifying':item.label.startsWith('Postprocessing')?'Extracting':item.label.startsWith('Processing')?'Queued work':'Downloading'):item.page==='Verify'?'Verifying':item.label.startsWith('Copying')?'Copying firmware':item.label.startsWith('Waiting')?'Formatting':item.label.startsWith('Verifying')?'Verifying media':'Preparing media';
+  const short=item.shortLabel??(item.page==='Downloads'?(item.label.startsWith('Verifying')?'Verifying':item.label.startsWith('Postprocessing')?'Extracting':item.label.startsWith('Processing')?'Queued work':'Downloading'):item.page==='Verify'?'Verifying':item.label.startsWith('Copying')?'Copying firmware':item.label.startsWith('Waiting')?'Formatting':item.label.startsWith('Verifying')?'Verifying media':'Preparing media');
   const value=known?Math.floor(100*done/item.total)+'%':'…';
   if(label.textContent!==short)label.textContent=short;
   if(percent.textContent!==value)percent.textContent=value;
   button.title=item.label;
-  button.setAttribute('aria-label',item.label+(known?' · '+value:'')+' — open '+item.page);
+  button.setAttribute('aria-label',item.label+(known?' · '+value:'')+' — open '+(item.page||'update details'));
   bar.setAttribute('aria-label',item.label);
   if(known){bar.max=item.total;bar.value=done;}else{bar.removeAttribute('value');}
  }
@@ -63,7 +63,7 @@ export function mountActivity(show) {
  navigate=show;
  host=document.createElement('div');
  host.className='activity-strip';
- host.setAttribute('aria-label','Active firmware operations');
+ host.setAttribute('aria-label','Active operations');
  host.hidden=true;
  document.querySelector('nav').append(host);
  if(window.__TAURI__?.core?.invoke){void pollQueue();setInterval(pollQueue,1000);}
