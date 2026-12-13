@@ -40,7 +40,14 @@ fn candidate(current: &str, release: Release) -> Result<Option<Candidate>, Strin
 
 /// Discovery only. No binary is fetched or trusted by this command.
 #[tauri::command]
-pub async fn update_check() -> Result<Option<Candidate>, String> {
+pub async fn update_check(app: tauri::AppHandle) -> Result<Option<Candidate>, String> {
+    let result=check_release().await;
+    let (level,event)=match &result { Ok(Some(_))=>("Status","update.available"), Ok(None)=>("Status","update.current"), Err(_)=>("Warning","update.check_failed") };
+    crate::diagnostics::record(&app,level,event);
+    result
+}
+
+async fn check_release() -> Result<Option<Candidate>, String> {
     let client = reqwest::Client::builder()
         .user_agent(concat!("NUDL-GUI/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(5))
@@ -120,6 +127,16 @@ pub struct DownloadProgress { downloaded: u64, total: Option<u64> }
 
 #[tauri::command]
 pub async fn update_download(app: tauri::AppHandle, version: String, progress: tauri::ipc::Channel<DownloadProgress>) -> Result<(), String> {
+    crate::diagnostics::record(&app,"Status","update.download_started");
+    let result=download_signed(&app,version,progress).await;
+    match &result {
+        Ok(())=>crate::diagnostics::record(&app,"Status","update.download_verified"),
+        Err(_)=>crate::diagnostics::record(&app,"Error","update.download_failed"),
+    }
+    result
+}
+
+async fn download_signed(app: &tauri::AppHandle, version: String, progress: tauri::ipc::Channel<DownloadProgress>) -> Result<(), String> {
     if !update_install_supported() { return Err("Signed installation is unavailable for this build".into()); }
     #[cfg(windows)]
     {
@@ -159,6 +176,7 @@ pub fn update_cancel_pending(app: tauri::AppHandle) -> Result<(), String> {
     let _command = state.begin_command()?;
     #[cfg(windows)]
     { *state.pending.lock().map_err(|_| "Update state unavailable")? = None; }
+    crate::diagnostics::record(&app,"Status","update.pending_cleared");
     Ok(())
 }
 
@@ -174,7 +192,11 @@ pub fn update_install(app: tauri::AppHandle) -> Result<bool, String> {
         if app.state::<crate::queue::Queue>().has_queued_work()? { return Ok(false); }
         let mut pending = state.pending.lock().map_err(|_| "Update state unavailable")?;
         let (update, bytes) = pending.as_ref().ok_or("No verified update downloaded")?;
-        update.install(bytes).map_err(|e| format!("Installation failed: {e}"))?;
+        crate::diagnostics::record(&app,"Status","update.install_launch");
+        if let Err(e)=update.install(bytes) {
+            crate::diagnostics::record(&app,"Error","update.install_failed");
+            return Err(format!("Installation failed: {e}"));
+        }
         *pending = None;
         Ok(true)
     }
