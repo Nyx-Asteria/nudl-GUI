@@ -36,14 +36,18 @@ window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',
  if(event.matches){pageAnimation?.cancel();pageAnimation=null;}
 });
 function show(page,packageSelection=null) {
- if(currentPage===page){if(page==='Media Tools')mediaController?.refreshPackages(packageSelection);return;}
+ if(!pages.includes(page))return;
+ if(currentPage===page){if(page==='Media Tools'&&packageSelection!==null)mediaController?.refreshPackages(packageSelection);return;}
  if(currentPage)scrollPositions.set(currentPage,content.scrollTop);
  if(currentPage==='Media Tools'){mediaScroll=content.scrollTop;mediaView=document.createDocumentFragment();while(content.firstChild)mediaView.append(content.firstChild);}
  if(currentPage==='Browse'){browseScroll=content.scrollTop;browseView=document.createDocumentFragment();while(content.firstChild)browseView.append(content.firstChild)}
  const previous=currentPage;
  currentPage=page;
  animatePage(previous,page);
- for (const button of nav.querySelectorAll(':scope > button')) button.setAttribute('aria-current', button.textContent === page ? 'page' : 'false');
+ for (const button of nav.querySelectorAll(':scope > button')) {
+  if(button.textContent===page)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ }
  content.replaceChildren();content.scrollTop=0;
  if(page==='Browse'&&browseView){content.append(browseView);browseView=null;content.scrollTop=browseScroll;return}
  if(page==='Media Tools'&&mediaView){content.append(mediaView);mediaView=null;content.scrollTop=mediaScroll;mediaController?.refreshPackages(packageSelection);return;}
@@ -52,8 +56,6 @@ function show(page,packageSelection=null) {
    mountBrowser(content); return;
  } else if (page === 'Downloads') {
    mountDownloads(content,show,()=>restoreScroll(page,title)); return;
- } else if (page === 'Library') {
-   mountLibrary(content); return;
  } else if (page === 'Verify') {
    mountExternalVerify(content); mountLibrary(content,true,show).then(()=>restoreScroll(page,title)); return;
  } else if (page === 'Media Tools') {
