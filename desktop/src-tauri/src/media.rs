@@ -34,6 +34,41 @@ ConvertTo-Json -InputObject $items -Compress"#;
 #[cfg(not(windows))]
 pub(crate) fn discover()->Result<Vec<Drive>,String>{Err("Media preparation is supported on Windows only in 1.0.0".into())}
 
+impl Drive {
+    /// Human-readable confirmation token; platform-specific identifiers are not paths.
+    pub fn confirmation(&self)->String {
+        format!("ERASE {}:",self.letter)
+    }
+}
+
+/// Resolve the confirmed volume before any destructive operation.
+#[cfg(windows)]
+pub(crate) fn existing_root(drive:&Drive)->Result<std::path::PathBuf,String>{
+    if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase(){
+        return Err("Invalid drive letter".into());
+    }
+    if !discover()?.contains(drive){return Err("Drive changed; refresh and confirm again".into());}
+    std::path::PathBuf::from(format!("{}:\\",drive.letter)).canonicalize().map_err(|e|e.to_string())
+}
+#[cfg(not(windows))]
+pub(crate) fn existing_root(_: &Drive)->Result<std::path::PathBuf,String>{
+    Err("Media preparation is not yet supported on this platform".into())
+}
+
+/// Format and reidentify the destination. A changed filesystem UUID is expected;
+/// the physical disk, partition offset and volume capacity must remain consistent.
+#[cfg(windows)]
+pub(crate) fn prepare_root(drive:&Drive,fs:&str)->Result<std::path::PathBuf,String>{
+    format_confirmed(drive,fs)?;
+    let current=discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.partition_offset==drive.partition_offset&&d.filesystem.eq_ignore_ascii_case(fs)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
+    if current.capacity.abs_diff(drive.capacity)>64*1024*1024{return Err("Formatted volume capacity changed unexpectedly".into());}
+    existing_root(&current)
+}
+#[cfg(not(windows))]
+pub(crate) fn prepare_root(_: &Drive,_:&str)->Result<std::path::PathBuf,String>{
+    Err("Media preparation is not yet supported on this platform".into())
+}
+
 #[tauri::command]
 pub async fn media_drives()->Result<Vec<Drive>,String>{
     tauri::async_runtime::spawn_blocking(discover).await.map_err(|e|e.to_string())?
