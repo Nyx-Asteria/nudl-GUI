@@ -114,10 +114,22 @@ pub async fn queue_start(id: u64, app: tauri::AppHandle) -> Result<(), String> {
     let queue = app.state::<Queue>();
     let _runner=queue.runner()?;
     let (package,root) = queue.claim(id)?;
-    let result = run_package(&queue, id, package, root).await;
+    let result = logged_package(&app, &queue, id, package, root).await;
     let paused=matches!(&result,Ok(false));
     let result=result.map(|_|());
     queue.finish(id, result.clone(),paused)?;
+    result
+}
+
+async fn logged_package(app:&tauri::AppHandle, queue:&Queue, id:u64, package:Package, root:PathBuf)->Result<bool,String>{
+    crate::diagnostics::record(app,"Status","download.started");
+    let result=run_package(queue,id,package,root).await;
+    let (level,event)=match &result {
+        Ok(true)=>("Status","download.completed"),
+        Ok(false)=>("Warning","download.paused"),
+        Err(_)=>("Error","download.failed"),
+    };
+    crate::diagnostics::record(app,level,event);
     result
 }
 
@@ -253,7 +265,7 @@ pub async fn queue_run(app:tauri::AppHandle)->Result<(),String>{
                 return Err(e);
             }
         };
-        let result=run_package(&queue,id,package,root).await;
+        let result=logged_package(&app,&queue,id,package,root).await;
         let paused=matches!(&result,Ok(false));
         queue.finish(id,result.map(|_|()),paused)?;
     }
