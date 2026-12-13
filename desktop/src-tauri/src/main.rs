@@ -78,7 +78,7 @@ fn main() {
                 if usb::preparation_active() { api.prevent_close(); }
             }
         })
-        .invoke_handler(tauri::generate_handler![diagnostics::diagnostics_enabled, diagnostics::diagnostics_set, updater::update_check, updater::update_install_supported, updater::update_download, updater::update_cancel_pending, updater::update_install, app_version, window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
+        .invoke_handler(tauri::generate_handler![diagnostics::diagnostics_enabled, diagnostics::diagnostics_set, diagnostics::diagnostics_open_folder, updater::update_check, updater::update_install_supported, updater::update_download, updater::update_cancel_pending, updater::update_install, app_version, window_action, open_resource, catalog, storage::default_storage, storage::storage_current, storage::storage_set, queue::enqueue, queue::queue_list, queue::queue_remove, queue::queue_start, queue::queue_run, queue::queue_active, queue::queue_stop_after_current, queue::queue_stop_pending, queue::queue_pause, queue::queue_pause_pending, library::library_list, library::library_verify, external::choose_folder, external::external_verify, media::media_drives, media::media_filesystem, usb::media_prepare])
         .run(tauri::generate_context!())
         .expect("run NUDL desktop");
 }
