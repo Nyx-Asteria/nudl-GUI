@@ -1,3 +1,4 @@
+import { setActivity, clearActivity } from './activity.js';
 const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 let pending = null;
 let state = { phase: 'idle', candidate: null, message: '' };
@@ -126,16 +127,10 @@ function showUpdate(candidate, force = false) {
 
 function publish(next) {
  state = next;
- let banner = document.querySelector('#update-activity');
- if (!banner) {
-  banner = document.createElement('button');
-  banner.id = 'update-activity';
-  banner.className = 'update-activity';
-  banner.onclick = () => showUpdate(state.candidate,true);
-  document.querySelector('footer').append(banner);
- }
- banner.hidden = !active() && !(next.phase === 'available' && next.message.startsWith('Update failed:'));
- banner.textContent = next.message;
+ if(active() || (next.phase==='available' && next.message.startsWith('Update failed:'))) {
+  const labels={downloading:'App update',waiting:'Update waiting',installing:'Installing update',canceling:'Canceling update',available:'Update failed'};
+  setActivity('app-update',{label:next.message,shortLabel:labels[next.phase],done:next.downloaded,total:next.total,open:()=>showUpdate(state.candidate,true)});
+ } else clearActivity('app-update');
  for (const listener of subscribers) listener(state);
 }
 
