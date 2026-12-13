@@ -57,6 +57,15 @@ pub fn diagnostics_set(app: tauri::AppHandle, enabled: bool) -> Result<(), Strin
     use tauri::Manager;
     app.state::<Diagnostics>().set_enabled(enabled).map_err(|e|e.to_string())
 }
+/// Open only the application's own diagnostic directory, never a frontend-supplied path.
+#[tauri::command]
+pub fn diagnostics_open_folder(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    use tauri_plugin_opener::OpenerExt;
+    let state=app.state::<Diagnostics>();
+    fs::create_dir_all(&state.dir).map_err(|e|e.to_string())?;
+    app.opener().open_path(state.dir.to_string_lossy().into_owned(), None::<&str>).map_err(|e|e.to_string())
+}
 #[cfg(test)]
 mod tests {
     use super::*;
