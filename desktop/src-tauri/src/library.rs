@@ -56,17 +56,25 @@ pub async fn library_list(app:tauri::AppHandle)->Result<Vec<Entry>,String>{
 
 #[tauri::command]
 pub async fn library_verify(app:tauri::AppHandle, package:Package, progress:tauri::ipc::Channel<nudl::service::Progress>)->Result<(),String>{
-    let _operation = crate::operations::GATE.work()?;
-    use tauri::Manager;
-    let root=crate::storage::root(&app);
-    let version=package.versions.first().ok_or("Missing version")?;
-    let path=crate::storage::package_path(&root,&package.brand,&package.name,version)?;
-    let entries=scan(&root)?;
-    if !entries.iter().any(|e|e.path==path&&e.package==package&&e.complete){return Err("Package is not in the managed library".into());}
-    let _lock=crate::ownership::reserve(&root,&path,&package)?;
-    clear_verified(&path)?;
-    nudl::service::verify_firmware(&path,4,|event|{let _=progress.send(event);}).await.map_err(|e|format!("{e:#}"))?;
-    mark_verified(&path)
+    crate::diagnostics::record(&app,"Status","verify.managed.started");
+    let result:Result<(),String>=async {
+        let _operation = crate::operations::GATE.work()?;
+        use tauri::Manager;
+        let root=crate::storage::root(&app);
+        let version=package.versions.first().ok_or("Missing version")?;
+        let path=crate::storage::package_path(&root,&package.brand,&package.name,version)?;
+        let entries=scan(&root)?;
+        if !entries.iter().any(|e|e.path==path&&e.package==package&&e.complete){return Err("Package is not in the managed library".into());}
+        let _lock=crate::ownership::reserve(&root,&path,&package)?;
+        clear_verified(&path)?;
+        nudl::service::verify_firmware(&path,4,|event|{let _=progress.send(event);}).await.map_err(|e|format!("{e:#}"))?;
+        mark_verified(&path)
+    }.await;
+    match &result {
+        Ok(())=>crate::diagnostics::record(&app,"Status","verify.managed.completed"),
+        Err(_)=>crate::diagnostics::record(&app,"Error","verify.managed.failed"),
+    }
+    result
 }
 
 fn media_path(path:&Path)->Result<PathBuf,String>{
