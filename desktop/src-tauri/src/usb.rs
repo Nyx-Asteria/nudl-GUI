@@ -119,57 +119,70 @@ impl Drop for PreparationGuard{
 
 #[tauri::command]
 pub async fn media_prepare(app:tauri::AppHandle,package:Package,drive:crate::media::Drive,filesystem:String,confirmation:String,progress:tauri::ipc::Channel<PreparationProgress>)->Result<(),String>{
-    let _operation = crate::operations::GATE.work()?;
-    use std::sync::atomic::Ordering;
-    if confirmation!=format!("ERASE {}:",drive.letter){return Err("Explicit drive confirmation required".into());}
-    PREPARING.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).map_err(|_|"Another media preparation is active")?;
-    let _guard=PreparationGuard;
-    if let Some(expected)=crate::media::filesystem(&package.versions){
-        if filesystem!=expected{return Err(format!("This firmware requires {expected}"));}
+    crate::diagnostics::record(&app,"Status","media.started");
+    let result:Result<(),String>=async {
+        let _operation = crate::operations::GATE.work()?;
+        use std::sync::atomic::Ordering;
+        if confirmation!=format!("ERASE {}:",drive.letter){return Err("Explicit drive confirmation required".into());}
+        PREPARING.compare_exchange(false,true,Ordering::AcqRel,Ordering::Acquire).map_err(|_|"Another media preparation is active")?;
+        let _guard=PreparationGuard;
+        if let Some(expected)=crate::media::filesystem(&package.versions){
+            if filesystem!=expected{return Err(format!("This firmware requires {expected}"));}
+        }
+        let root=crate::storage::root(&app);
+        let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package&&e.complete).ok_or("Completed firmware required")?;
+        let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
+        if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.complete){return Err("Firmware is no longer complete".into());}
+        if matches!(entry.media_type.as_deref(),Some("DVD")){return Err("Optical media unsupported".into());}
+        if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase(){return Err("Invalid drive letter".into());}
+        let dest=PathBuf::from(format!("{}:\\",drive.letter));
+        let canonical=dest.canonicalize().map_err(|e|e.to_string())?;
+        let root=root.canonicalize().map_err(|e|e.to_string())?;
+        if canonical.starts_with(&root)||root.starts_with(&canonical){return Err("Destination overlaps managed storage".into());}
+        // Also protect application data and executable locations.
+        use tauri::Manager;
+        for path in [app.path().app_data_dir().map_err(|e|e.to_string())?,std::env::current_exe().map_err(|e|e.to_string())?]{
+            if path.canonicalize().map_err(|e|e.to_string())?.starts_with(&canonical){return Err("Destination contains application files".into());}
+        }
+        let mut files=Vec::new();inventory(&entry.path,&entry.path,&mut files)?;
+        for (relative,_) in &files {
+            let first=relative.components().next().ok_or("Empty firmware path")?.as_os_str();
+            if first.eq_ignore_ascii_case("System Volume Information")||first.eq_ignore_ascii_case("$RECYCLE.BIN"){return Err("Firmware conflicts with reserved Windows directory".into());}
+        }
+        crate::media::validate_capacity(&drive,&filesystem,&files)?;
+        let selected=drive.clone();
+        if !tauri::async_runtime::spawn_blocking(move||crate::media::discover().map(|ds|ds.contains(&selected))).await.map_err(|e|e.to_string())??{return Err("Drive changed; refresh and confirm again".into());}
+        let report=|phase,done,total|{let _=progress.send(PreparationProgress{phase,done,total});};
+        crate::diagnostics::record(&app,"Status","media.verifying_source");
+        report("verifying_source",0,0);
+        crate::library::clear_verified(&entry.path)?;
+        verify_with_progress(&entry.path,"verifying_source",&progress).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
+        crate::library::mark_verified(&entry.path)?;
+        crate::diagnostics::record(&app,"Status","media.formatting");
+        report("formatting",0,0);
+        let source=entry.path;
+        let channel=progress.clone();
+        let log_app=app.clone();
+        let prepared_root=tauri::async_runtime::spawn_blocking(move||{
+            crate::media::format_confirmed(&drive,&filesystem)?;
+            // A format may change volume identity; require the same physical disk
+            // and drive letter, and the requested filesystem before writing.
+            let current=crate::media::discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.partition_offset==drive.partition_offset&&d.filesystem.eq_ignore_ascii_case(&filesystem)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
+            if current.capacity.abs_diff(drive.capacity)>64*1024*1024{return Err("Formatted volume capacity changed unexpectedly".into());}
+            let target=PathBuf::from(format!("{}:\\",current.letter)).canonicalize().map_err(|e|e.to_string())?;
+            crate::diagnostics::record(&log_app,"Status","media.copying");
+            copy_empty(&source,&target,|p|{let _=channel.send(PreparationProgress{phase:"copying",done:p.done,total:p.total});}).map_err(|e|format!("Copy failed; formatted media may contain partial files: {e}"))?;
+            Ok::<PathBuf,String>(target)
+        }).await.map_err(|e|e.to_string())??;
+        crate::diagnostics::record(&app,"Status","media.verifying_destination");
+        report("verifying_destination",0,0);
+        verify_with_progress(&prepared_root,"verifying_destination",&progress).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
+        report("complete",1,1);
+        Ok(())
+    }.await;
+    match &result {
+        Ok(())=>crate::diagnostics::record(&app,"Status","media.completed"),
+        Err(_)=>crate::diagnostics::record(&app,"Error","media.failed"),
     }
-    let root=crate::storage::root(&app);
-    let entry=crate::library::scan(&root)?.into_iter().find(|e|e.package==package&&e.complete).ok_or("Completed firmware required")?;
-    let _lock=crate::ownership::reserve(&root,&entry.path,&package)?;
-    if !crate::library::scan(&root)?.iter().any(|e|e.path==entry.path&&e.package==package&&e.complete){return Err("Firmware is no longer complete".into());}
-    if matches!(entry.media_type.as_deref(),Some("DVD")){return Err("Optical media unsupported".into());}
-    if drive.letter.len()!=1 || !drive.letter.as_bytes()[0].is_ascii_uppercase(){return Err("Invalid drive letter".into());}
-    let dest=PathBuf::from(format!("{}:\\",drive.letter));
-    let canonical=dest.canonicalize().map_err(|e|e.to_string())?;
-    let root=root.canonicalize().map_err(|e|e.to_string())?;
-    if canonical.starts_with(&root)||root.starts_with(&canonical){return Err("Destination overlaps managed storage".into());}
-    // Also protect application data and executable locations.
-    use tauri::Manager;
-    for path in [app.path().app_data_dir().map_err(|e|e.to_string())?,std::env::current_exe().map_err(|e|e.to_string())?]{
-        if path.canonicalize().map_err(|e|e.to_string())?.starts_with(&canonical){return Err("Destination contains application files".into());}
-    }
-    let mut files=Vec::new();inventory(&entry.path,&entry.path,&mut files)?;
-    for (relative,_) in &files {
-        let first=relative.components().next().ok_or("Empty firmware path")?.as_os_str();
-        if first.eq_ignore_ascii_case("System Volume Information")||first.eq_ignore_ascii_case("$RECYCLE.BIN"){return Err("Firmware conflicts with reserved Windows directory".into());}
-    }
-    crate::media::validate_capacity(&drive,&filesystem,&files)?;
-    let selected=drive.clone();
-    if !tauri::async_runtime::spawn_blocking(move||crate::media::discover().map(|ds|ds.contains(&selected))).await.map_err(|e|e.to_string())??{return Err("Drive changed; refresh and confirm again".into());}
-    let report=|phase,done,total|{let _=progress.send(PreparationProgress{phase,done,total});};
-    report("verifying_source",0,0);
-    crate::library::clear_verified(&entry.path)?;
-    verify_with_progress(&entry.path,"verifying_source",&progress).await.map_err(|e|format!("Source verification failed; drive not formatted: {e:#}"))?;
-    crate::library::mark_verified(&entry.path)?;
-    report("formatting",0,0);
-    let source=entry.path;
-    let channel=progress.clone();
-    let prepared_root=tauri::async_runtime::spawn_blocking(move||{
-        crate::media::format_confirmed(&drive,&filesystem)?;
-        // A format may change volume identity; require the same physical disk
-        // and drive letter, and the requested filesystem before writing.
-        let current=crate::media::discover()?.into_iter().find(|d|d.letter==drive.letter&&d.disk_id==drive.disk_id&&d.partition_offset==drive.partition_offset&&d.filesystem.eq_ignore_ascii_case(&filesystem)).ok_or("Formatted drive could not be reidentified; no firmware copied")?;
-        if current.capacity.abs_diff(drive.capacity)>64*1024*1024{return Err("Formatted volume capacity changed unexpectedly".into());}
-        let target=PathBuf::from(format!("{}:\\",current.letter)).canonicalize().map_err(|e|e.to_string())?;
-        copy_empty(&source,&target,|p|{let _=channel.send(PreparationProgress{phase:"copying",done:p.done,total:p.total});}).map_err(|e|format!("Copy failed; formatted media may contain partial files: {e}"))?;
-        Ok::<PathBuf,String>(target)
-    }).await.map_err(|e|e.to_string())??;
-    report("verifying_destination",0,0);
-    verify_with_progress(&prepared_root,"verifying_destination",&progress).await.map_err(|e|format!("Destination verification failed: {e:#}"))?;
-    report("complete",1,1);
-    Ok(())
+    result
 }
