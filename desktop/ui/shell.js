@@ -1,4 +1,5 @@
 import { mountActivity } from './activity.js';
+import { mountDiagnostics } from './diagnostics.js';
 import { mountUpdateSettings, startUpdateCheck } from './updater.js';
 import { mountUsb } from './usb.js';
 import { mountExternalVerify } from './external.js';
@@ -80,7 +81,7 @@ function show(page,packageSelection=null) {
    const change=async location=>{const rev=++settingsRevision;try{const v=await invoke('storage_set',{location});if(rev!==settingsRevision)return;settingsDraft=v;settingsMessage='Saved for next launch. Existing files will not move. Queued downloads retain their original storage location.';path.value=v;status.textContent=settingsMessage}catch(e){if(rev===settingsRevision){settingsMessage=String(e);status.textContent=settingsMessage}}};
    save.onclick=()=>change(path.value);reset.onclick=()=>change(null);
    const browse=document.createElement('button');browse.textContent='Browse…';browse.onclick=async()=>{try{const selected=await invoke('choose_folder');if(selected!==null){settingsRevision++;settingsDraft=selected;path.value=selected}}catch(e){status.textContent=String(e)}};
-   path.className='storage-path';const actions=document.createElement('div');actions.className='actions';actions.append(browse,save,reset);section.append(heading,path,actions,status);mountUpdateSettings(content);restoreScroll(page,title);return;
+   path.className='storage-path';const actions=document.createElement('div');actions.className='actions';actions.append(browse,save,reset);section.append(heading,path,actions,status);mountUpdateSettings(content);mountDiagnostics(content);restoreScroll(page,title);return;
  }
  const empty=document.createElement('p'); empty.className='empty'; empty.textContent='Backend connection pending. No live data loaded.'; content.append(empty);
 }
